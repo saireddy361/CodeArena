@@ -1,0 +1,46 @@
+# ===== Secrets & local config (NEVER commit) =====
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.local
+**/application-local.properties
+**/application-secret.properties
+**/secrets/
+**/*credentials*
+**/*secret*.json
+
+# ===== Backend =====
+backend/target/
+backend/.mvn/wrapper/maven-wrapper.jar
+backend/.idea/
+backend/*.iml
+backend/.classpath
+backend/.project
+backend/.settings/
+
+# ===== Frontend =====
+frontend/node_modules/
+frontend/dist/
+frontend/dist-ssr/
+frontend/.env
+frontend/.env.local
+frontend/.env.*.local
+frontend/*.local
+
+# ===== IDE / OS =====
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+*.log
+*.swp
+*~
+
+# ===== Build / misc =====
+**/build/
+**/out/
+*.class
+*.jar
+!**/maven-wrapper.jar

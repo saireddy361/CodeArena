@@ -1,0 +1,21 @@
+# Copy this file to: application-local.properties
+#   cp application-local.properties.example application-local.properties
+# Then fill in real values. application-local.properties is gitignored.
+
+spring.datasource.url=jdbc:postgresql://localhost:5432/programming_platform
+spring.datasource.username=postgres
+spring.datasource.password=YOUR_DB_PASSWORD
+
+# Use a long random string (32+ characters)
+app.jwt.secret=YOUR_LONG_RANDOM_JWT_SECRET_AT_LEAST_32_CHARS
+
+judge0.api.url=https://judge0-ce.p.rapidapi.com
+judge0.api.host=judge0-ce.p.rapidapi.com
+judge0.api.key=YOUR_RAPIDAPI_JUDGE0_KEY
+
+spring.mail.host=smtp.gmail.com
+spring.mail.port=587
+spring.mail.username=your-email@gmail.com
+spring.mail.password=YOUR_GMAIL_APP_PASSWORD
+
+spring.jpa.show-sql=true
