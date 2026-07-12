@@ -1,8 +1,11 @@
-# CodeArena — Programming Skill Development Platform
+# Web Platform for Programming Skill Development and Performance Evaluation
+
+**Springboard Internship Jun 2026** · Product name: **CodeArena**
 
 Full-stack coding practice platform: **Spring Boot 3** backend + **React.js** frontend, multi-language code evaluation (Judge0 sandboxed execution), JWT auth, problem bank, submissions, leaderboard, and admin panel.
 
-> Detailed compliance vs project statement: [`docs/PROJECT_COMPLIANCE.md`](docs/PROJECT_COMPLIANCE.md)
+> Detailed compliance vs project statement: [`docs/PROJECT_COMPLIANCE.md`](docs/PROJECT_COMPLIANCE.md)  
+> Secrets setup: [`docs/SECRETS.md`](docs/SECRETS.md)
 
 ## Features
 
@@ -10,7 +13,7 @@ Full-stack coding practice platform: **Spring Boot 3** backend + **React.js** fr
 - Problem bank with difficulty, topics, sample/hidden test cases
 - Monaco Editor (Java, Python, C++, C, JavaScript)
 - Run sample tests + full submit with per-test results
-- Rate limit: max 5 submissions / problem / user / minute
+- Rate limit: max 5 submissions per problem per user per minute
 - Progress dashboard (solved by difficulty, languages, recent activity, rank)
 - Global leaderboard (solved + accuracy)
 - Admin: manage problems, users, submissions
@@ -34,9 +37,15 @@ cd docker
 docker compose up -d
 ```
 
-Create DB `programming_platform` if needed (user/pass from `backend/src/main/resources/application.properties`).
+Create DB `programming_platform` if needed.
 
-### 2. Backend
+### 2. Backend secrets (local)
+
+```bash
+cp backend/src/main/resources/application-local.properties.example \
+   backend/src/main/resources/application-local.properties
+# Edit with your DB, JWT, Judge0, and mail credentials
+```
 
 ```bash
 cd backend
@@ -49,6 +58,7 @@ API: `http://localhost:8080`
 
 ```bash
 cd frontend
+cp .env.example .env.local
 npm install
 npm run dev
 ```
@@ -64,11 +74,14 @@ App: `http://localhost:5173`
 
 ## Known gaps / future work
 
-- Local Docker `ProcessBuilder` engine (spec alternative to Judge0)
+- Local Docker ProcessBuilder engine (spec alternative to Judge0)
 - Hints & editorials
 - Weekly / language-specific leaderboards
 - Async submission queue
 - OpenAPI/Swagger + load tests
-- Full PPT / architecture diagrams
 
 See `docs/PROJECT_COMPLIANCE.md` for the full checklist.
+
+## Repository
+
+https://github.com/Springboard-Internship-2026/Web-Platform-for-Programming-Skill-Development-and-Performance-Evaluation-Jun-2026
