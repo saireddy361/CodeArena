@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.psdp.backend.dto.ApiResponse;
+import com.psdp.backend.dto.HintUnlockResponse;
 import com.psdp.backend.dto.ProblemRequest;
 import com.psdp.backend.dto.ProblemResponse;
 import com.psdp.backend.service.ProblemService;
@@ -49,6 +50,16 @@ public class ProblemController {
                 true,
                 "Problem Retrieved",
                 service.getProblem(id)
+        );
+    }
+
+    /** Unlock the next hint for the current user (Phase 5). */
+    @PostMapping("/{id}/hints/unlock")
+    public ApiResponse<HintUnlockResponse> unlockHint(@PathVariable Long id) {
+        return new ApiResponse<>(
+                true,
+                "Hint unlocked",
+                service.unlockHint(id)
         );
     }
 }

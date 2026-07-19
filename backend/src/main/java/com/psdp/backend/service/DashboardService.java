@@ -10,6 +10,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
+import com.psdp.backend.dto.BadgeDto;
 import com.psdp.backend.dto.DashboardResponse;
 import com.psdp.backend.dto.LeaderboardResponse;
 import com.psdp.backend.dto.RecentSubmissionDto;
@@ -17,8 +18,11 @@ import com.psdp.backend.entity.Difficulty;
 import com.psdp.backend.entity.SubmissionStatus;
 import com.psdp.backend.entity.User;
 import com.psdp.backend.repository.ProblemRepository;
+import com.psdp.backend.repository.SolvedProblemRepository;
 import com.psdp.backend.repository.SubmissionRepository;
+import com.psdp.backend.repository.UserBadgeRepository;
 import com.psdp.backend.repository.UserRepository;
+import com.psdp.backend.util.XpUtil;
 
 @Service
 public class DashboardService {
@@ -31,6 +35,15 @@ public class DashboardService {
     @Autowired
     private ProblemRepository problemRepository;
 
+    @Autowired
+    private SolvedProblemRepository solvedProblemRepository;
+
+    @Autowired
+    private UserBadgeRepository userBadgeRepository;
+
+    @Autowired
+    private LeaderboardService leaderboardService;
+
     public DashboardResponse getDashboard() {
         Authentication authentication =
                 SecurityContextHolder.getContext().getAuthentication();
@@ -40,8 +53,11 @@ public class DashboardService {
 
         long problems = problemRepository.count();
         long submissions = submissionRepository.countByUserId(user.getId());
-        long solved = submissionRepository.countSolvedProblems(
-                user.getId(), SubmissionStatus.ACCEPTED);
+        long solved = solvedProblemRepository.countByUserId(user.getId());
+        if (solved == 0) {
+            solved = submissionRepository.countSolvedProblems(
+                    user.getId(), SubmissionStatus.ACCEPTED);
+        }
 
         String accuracy = "0.0%";
         if (submissions > 0) {
@@ -50,12 +66,20 @@ public class DashboardService {
             accuracy = String.format("%.1f%%", (acceptedRuns * 100.0) / submissions);
         }
 
-        long easy = submissionRepository.countSolvedByDifficulty(
-                user.getId(), SubmissionStatus.ACCEPTED, Difficulty.EASY);
-        long medium = submissionRepository.countSolvedByDifficulty(
-                user.getId(), SubmissionStatus.ACCEPTED, Difficulty.MEDIUM);
-        long hard = submissionRepository.countSolvedByDifficulty(
-                user.getId(), SubmissionStatus.ACCEPTED, Difficulty.HARD);
+        long easy = solvedProblemRepository.countByUserIdAndProblemDifficulty(
+                user.getId(), Difficulty.EASY);
+        long medium = solvedProblemRepository.countByUserIdAndProblemDifficulty(
+                user.getId(), Difficulty.MEDIUM);
+        long hard = solvedProblemRepository.countByUserIdAndProblemDifficulty(
+                user.getId(), Difficulty.HARD);
+        if (easy + medium + hard == 0) {
+            easy = submissionRepository.countSolvedByDifficulty(
+                    user.getId(), SubmissionStatus.ACCEPTED, Difficulty.EASY);
+            medium = submissionRepository.countSolvedByDifficulty(
+                    user.getId(), SubmissionStatus.ACCEPTED, Difficulty.MEDIUM);
+            hard = submissionRepository.countSolvedByDifficulty(
+                    user.getId(), SubmissionStatus.ACCEPTED, Difficulty.HARD);
+        }
 
         Map<String, Long> languages = new HashMap<>();
         for (Object[] row : submissionRepository.countByLanguage(user.getId())) {
@@ -77,14 +101,27 @@ public class DashboardService {
                 .collect(Collectors.toList());
 
         long rank = 0;
-        List<LeaderboardResponse> board = submissionRepository.getLeaderboard();
-        for (int i = 0; i < board.size(); i++) {
-            if (user.getFullName() != null
-                    && user.getFullName().equals(board.get(i).getFullName())) {
-                rank = i + 1L;
+        List<LeaderboardResponse> board = leaderboardService.getLeaderboard("global", "xp", null);
+        for (LeaderboardResponse row : board) {
+            if (user.getId().equals(row.getUserId())
+                    || (user.getFullName() != null && user.getFullName().equals(row.getFullName()))) {
+                rank = row.getRank() != null ? row.getRank() : 0;
                 break;
             }
         }
+
+        int totalXp = user.getTotalScore() != null ? user.getTotalScore() : 0;
+        int level = XpUtil.levelFromXp(totalXp);
+
+        List<BadgeDto> badges = userBadgeRepository.findByUserIdOrderByEarnedAtDesc(user.getId())
+                .stream()
+                .map(b -> BadgeDto.builder()
+                        .badgeCode(b.getBadgeCode())
+                        .title(b.getTitle())
+                        .description(b.getDescription())
+                        .earnedAt(b.getEarnedAt())
+                        .build())
+                .toList();
 
         return DashboardResponse.builder()
                 .problems(problems)
@@ -97,6 +134,12 @@ public class DashboardService {
                 .hardSolved(hard)
                 .languageBreakdown(languages)
                 .recentSubmissions(recent)
+                .totalXp(totalXp)
+                .level(level)
+                .xpToNextLevel(XpUtil.xpToNextLevel(totalXp))
+                .currentStreak(user.getCurrentStreak() != null ? user.getCurrentStreak() : 0)
+                .longestStreak(user.getLongestStreak() != null ? user.getLongestStreak() : 0)
+                .badges(badges)
                 .build();
     }
 }

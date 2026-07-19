@@ -55,7 +55,6 @@ export default function Sidebar() {
             {renderLink("/admin/problems", "Manage Problems", <FaCode />)}
             {renderLink("/admin/users", "Manage Users", <FaUsers />)}
             {renderLink("/admin/submissions", "Manage Submissions", <FaClipboardList />)}
-            {renderLink("/leaderboard", "Leaderboard", <FaTrophy />)}
             {renderLink("/profile", "Profile", <FaUser />)}
           </>
         )}

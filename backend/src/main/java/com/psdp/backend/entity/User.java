@@ -1,5 +1,6 @@
 package com.psdp.backend.entity;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 import org.hibernate.annotations.CreationTimestamp;
@@ -42,6 +43,23 @@ public class User {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Role role;
+
+    /** Total XP accumulated from first-time accepted solves. */
+    @Builder.Default
+    @Column(columnDefinition = "integer default 0")
+    private Integer totalScore = 0;
+
+    /** Current consecutive-day solve streak. */
+    @Builder.Default
+    @Column(columnDefinition = "integer default 0")
+    private Integer currentStreak = 0;
+
+    @Builder.Default
+    @Column(columnDefinition = "integer default 0")
+    private Integer longestStreak = 0;
+
+    /** Calendar date of the last day the user earned XP (first AC). */
+    private LocalDate lastSolvedDate;
 
     @CreationTimestamp
     @Column(nullable = false, updatable = false)

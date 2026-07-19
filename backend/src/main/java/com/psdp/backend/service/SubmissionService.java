@@ -44,6 +44,8 @@ public class SubmissionService {
     private JudgeService judgeService;
     @Autowired
     private SubmissionRateLimiter rateLimiter;
+    @Autowired
+    private ScoringService scoringService;
 
     @Transactional
     public SubmissionResponse submit(SubmissionRequest request) {
@@ -117,6 +119,10 @@ public class SubmissionService {
                     .build());
         }
 
+        // Phase 1 + 5/6/7: XP, progress, badges
+        ScoringService.AwardResult award =
+                scoringService.processSubmissionResult(user, problem, submission);
+
         return SubmissionResponse.builder()
                 .id(submission.getId())
                 .userId(user.getId())
@@ -130,15 +136,22 @@ public class SubmissionService {
                 .message(result.getMessage())
                 .submittedAt(submission.getSubmittedAt())
                 .testResults(dtoResults)
+                .xpAwarded(award.xpAwarded())
+                .firstSolve(award.firstSolve())
+                .totalScore(award.totalScore())
+                .level(award.level())
+                .newBadges(award.newBadges())
                 .build();
     }
 
     public List<SubmissionListResponse> getUserSubmissions(Long userId) {
-        return submissionRepository.findByUserId(userId)
+        return submissionRepository.findByUserIdOrderBySubmittedAtDesc(userId)
                 .stream()
                 .map(submission -> SubmissionListResponse.builder()
                         .id(submission.getId())
-                        .problem(submission.getProblem().getTitle())
+                        .problem(submission.getProblem() != null
+                                ? submission.getProblem().getTitle()
+                                : "—")
                         .language(submission.getLanguage())
                         .status(submission.getStatus())
                         .runtime(submission.getRuntime())

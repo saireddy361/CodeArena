@@ -70,9 +70,16 @@ export default function ManageProblems() {
 
     const filteredProblems = [...problems]
         .filter((problem) => {
-            const matchesSearch = problem.title
-                .toLowerCase()
-                .includes(search.toLowerCase());
+            const q = search.trim().toLowerCase();
+            const idStr = problem.id != null ? String(problem.id) : "";
+            const matchesSearch =
+                !q ||
+                idStr === q ||
+                idStr.includes(q) ||
+                (problem.title &&
+                    problem.title.toLowerCase().includes(q)) ||
+                (problem.topics &&
+                    problem.topics.toLowerCase().includes(q));
             const matchesDifficulty =
                 difficultyFilter === "ALL" ||
                 problem.difficulty === difficultyFilter;
@@ -113,7 +120,7 @@ export default function ManageProblems() {
                 <SearchBar
                     value={search}
                     onChange={setSearch}
-                    placeholder="Search Problems..."
+                    placeholder="Search by ID, title, or topic..."
                 />
                 <div className="d-flex gap-3">
                     <FilterBar

@@ -41,9 +41,12 @@ function Problems() {
 
   const filtered = useMemo(() => {
     return problems.filter((p) => {
-      const q = search.toLowerCase();
+      const q = search.trim().toLowerCase();
+      const idStr = p.id != null ? String(p.id) : "";
       const matchesSearch =
         !q ||
+        idStr === q ||
+        idStr.includes(q) ||
         (p.title && p.title.toLowerCase().includes(q)) ||
         (p.topics && p.topics.toLowerCase().includes(q));
       const matchesDiff =
@@ -72,60 +75,60 @@ function Problems() {
   return (
     <>
       <Navbar />
-      <div className="page-shell">
+      <div className="page-shell page-shell-fixed">
         <Sidebar />
-        <div className="page-content">
-          <h1 className="page-title">Programming Problems</h1>
-          <p className="page-subtitle">
-            Filter by difficulty, topic, and solved status.
-          </p>
+        <div className="page-content problems-page">
+          <div className="problems-page-header">
+            <h1 className="page-title">Programming Problems</h1>
+            <p className="page-subtitle">
+              Search by ID, title, or topic. Filter by difficulty and status.
+            </p>
 
-          <div
-            className="d-flex gap-3 mb-4"
-            style={{ flexWrap: "wrap", alignItems: "center" }}
-          >
-            <SearchBar
-              value={search}
-              onChange={setSearch}
-              placeholder="Search by title or topic..."
-            />
-            <FilterBar
-              value={difficulty}
-              onChange={setDifficulty}
-              options={[
-                { value: "ALL", label: "All Difficulty" },
-                { value: "EASY", label: "Easy" },
-                { value: "MEDIUM", label: "Medium" },
-                { value: "HARD", label: "Hard" },
-              ]}
-            />
-            <FilterBar
-              value={topic}
-              onChange={setTopic}
-              options={[
-                { value: "ALL", label: "All Topics" },
-                ...allTopics.map((t) => ({ value: t, label: t })),
-              ]}
-            />
-            <FilterBar
-              value={status}
-              onChange={setStatus}
-              options={[
-                { value: "ALL", label: "All Status" },
-                { value: "SOLVED", label: "Solved" },
-                { value: "UNSOLVED", label: "Unsolved" },
-              ]}
-            />
+            <div className="problems-filters">
+              <SearchBar
+                value={search}
+                onChange={setSearch}
+                placeholder="Search by ID, title, or topic..."
+              />
+              <FilterBar
+                value={difficulty}
+                onChange={setDifficulty}
+                options={[
+                  { value: "ALL", label: "All Difficulty" },
+                  { value: "EASY", label: "Easy" },
+                  { value: "MEDIUM", label: "Medium" },
+                  { value: "HARD", label: "Hard" },
+                ]}
+              />
+              <FilterBar
+                value={topic}
+                onChange={setTopic}
+                options={[
+                  { value: "ALL", label: "All Topics" },
+                  ...allTopics.map((t) => ({ value: t, label: t })),
+                ]}
+              />
+              <FilterBar
+                value={status}
+                onChange={setStatus}
+                options={[
+                  { value: "ALL", label: "All Status" },
+                  { value: "SOLVED", label: "Solved" },
+                  { value: "UNSOLVED", label: "Unsolved" },
+                ]}
+              />
+            </div>
           </div>
 
-          <div className="section-card">
-            <div className="section-body">
-              <table className="table table-hover align-middle">
+          <div className="problems-table-shell section-card">
+            <div className="problems-table-scroll">
+              <table className="table table-hover align-middle problems-table">
                 <thead>
                   <tr>
                     <th>ID</th>
                     <th>Title</th>
                     <th>Difficulty</th>
+                    <th>XP</th>
                     <th>Topics</th>
                     <th>Acceptance</th>
                     <th>Status</th>
@@ -140,6 +143,11 @@ function Problems() {
                       <td>
                         <span className={difficultyClass(problem.difficulty)}>
                           {problem.difficulty}
+                        </span>
+                      </td>
+                      <td>
+                        <span className="badge bg-info text-dark">
+                          {problem.points ?? "—"} XP
                         </span>
                       </td>
                       <td>
@@ -182,7 +190,9 @@ function Problems() {
                 </tbody>
               </table>
               {filtered.length === 0 && (
-                <p className="text-center text-muted mt-3">No problems match.</p>
+                <p className="text-center text-muted mt-3 mb-3">
+                  No problems match.
+                </p>
               )}
             </div>
           </div>

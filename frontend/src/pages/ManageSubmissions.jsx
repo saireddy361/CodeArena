@@ -13,7 +13,15 @@ export default function ManageSubmissions() {
   const loadSubmissions = async () => {
     try {
       const res = await api.get("/admin/submissions");
-      setSubmissions(res.data.data || []);
+      const list = res.data.data || [];
+      // Latest first (backend also sorts; keep client sort as safety)
+      list.sort((a, b) => {
+        const ta = a.submittedAt ? new Date(a.submittedAt).getTime() : 0;
+        const tb = b.submittedAt ? new Date(b.submittedAt).getTime() : 0;
+        if (tb !== ta) return tb - ta;
+        return (b.id || 0) - (a.id || 0);
+      });
+      setSubmissions(list);
     } catch (err) {
       console.log(err);
     }
@@ -29,7 +37,9 @@ export default function ManageSubmissions() {
   return (
     <Layout>
       <h1 className="page-title">Manage Submissions</h1>
-      <p className="page-subtitle">Review all platform submissions and verdicts.</p>
+      <p className="page-subtitle">
+        Review all platform submissions and verdicts — latest first.
+      </p>
 
       <DataTable
         columns={[

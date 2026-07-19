@@ -23,4 +23,12 @@ public class DashboardResponse {
     private long hardSolved;
     private Map<String, Long> languageBreakdown;
     private List<RecentSubmissionDto> recentSubmissions;
+
+    // XP / gamification
+    private Integer totalXp;
+    private Integer level;
+    private Integer xpToNextLevel;
+    private Integer currentStreak;
+    private Integer longestStreak;
+    private List<BadgeDto> badges;
 }

@@ -19,8 +19,11 @@ import com.psdp.backend.dto.BulkProblemRequest;
 import com.psdp.backend.dto.ProblemRequest;
 import com.psdp.backend.dto.ProblemResponse;
 import com.psdp.backend.dto.ProblemTestCasesResponse;
+import com.psdp.backend.dto.UpdateUserRoleRequest;
 import com.psdp.backend.dto.UserListResponse;
 import com.psdp.backend.service.AdminService;
+
+import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/admin")
@@ -43,6 +46,27 @@ public class AdminController {
                 true,
                 "Users Retrieved",
                 service.getUsers()
+        );
+    }
+
+    @PutMapping("/users/{id}/role")
+    public ApiResponse<UserListResponse> updateUserRole(
+            @PathVariable Long id,
+            @Valid @RequestBody UpdateUserRoleRequest request) {
+        return new ApiResponse<>(
+                true,
+                "User role updated",
+                service.updateUserRole(id, request.getRole())
+        );
+    }
+
+    @DeleteMapping("/users/{id}")
+    public ApiResponse<String> deleteUser(@PathVariable Long id) {
+        service.deleteUser(id);
+        return new ApiResponse<>(
+                true,
+                "User deleted successfully",
+                null
         );
     }
 

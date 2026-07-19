@@ -23,4 +23,11 @@ public class SubmissionResponse {
     private String message;
     private LocalDateTime submittedAt;
     private List<TestCaseResultDto> testResults;
+
+    /** XP granted for this submission (0 if not first AC). */
+    private Integer xpAwarded;
+    private Boolean firstSolve;
+    private Integer totalScore;
+    private Integer level;
+    private List<String> newBadges;
 }

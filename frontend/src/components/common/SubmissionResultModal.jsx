@@ -60,6 +60,29 @@ export default function SubmissionResultModal({
               </div>
             </div>
 
+            {(result.firstSolve || result.xpAwarded > 0) && (
+              <>
+                <hr />
+                <div className="alert alert-warning mb-0">
+                  <strong>
+                    {result.firstSolve
+                      ? `+${result.xpAwarded ?? 0} XP (first solve!)`
+                      : `+${result.xpAwarded ?? 0} XP`}
+                  </strong>
+                  {result.totalScore != null && (
+                    <span className="ms-2">
+                      Total: {result.totalScore} XP · Level {result.level ?? 1}
+                    </span>
+                  )}
+                  {result.newBadges?.length > 0 && (
+                    <div className="mt-1">
+                      Badges: {result.newBadges.join(", ")}
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
+
             {tests.length > 0 && (
               <>
                 <hr />

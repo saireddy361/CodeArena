@@ -11,12 +11,16 @@ Full-stack coding practice platform: **Spring Boot 3** backend + **React.js** fr
 
 - JWT authentication (register with OTP, login, password reset)
 - Problem bank with difficulty, topics, sample/hidden test cases
-- Monaco Editor (Java, Python, C++, C, JavaScript)
+- **XP scoring** — first accepted solve awards points (Easy 10 / Medium 25 / Hard 50; admin override)
+- Monaco Editor (Java, Python, C++, C, JavaScript) with **per-problem starter code**
 - Run sample tests + full submit with per-test results
 - Rate limit: max 5 submissions per problem per user per minute
-- Progress dashboard (solved by difficulty, languages, recent activity, rank)
-- Global leaderboard (solved + accuracy)
-- Admin: manage problems, users, submissions
+- Progress dashboard (XP, level, streak, badges, solved by difficulty, languages, rank)
+- **Leaderboards** — Global / Weekly / Language · rank by XP, acceptance rate, or runtime
+- **Markdown** problem descriptions (headers, lists, tables, code, images)
+- **Hints** unlock one-by-one; **editorials** unlock after solve or N failed attempts
+- **Gamification** — levels, daily streaks, badges (Hard Master, 100 Solved, 7-Day Streak)
+- Admin: manage problems (points, starters, hints, editorial), users, submissions
 - Soft Modern SaaS UI with light/dark mode
 
 ## Tech stack
@@ -72,11 +76,21 @@ App: `http://localhost:5173`
 3. Monaco editor · Problem browser · Progress dashboard  
 4. Integration · Testing · Documentation  
 
+## Milestone 2 roadmap (implemented)
+
+| Phase | Feature |
+|-------|---------|
+| 1 | Scoring & XP (`Problem.points`, `User.totalScore`, `SolvedProblem`) |
+| 2 | Global / Weekly / Language leaderboards + rank metrics |
+| 3 | Markdown descriptions (`react-markdown` + GFM) |
+| 4 | Starter code per language on each problem |
+| 5 | Hint system (unlock 1 → 2 → 3) |
+| 6 | Editorial (explanation / algorithm / complexity / solution) |
+| 7 | Levels, badges, daily streaks |
+
 ## Known gaps / future work
 
 - Local Docker ProcessBuilder engine (spec alternative to Judge0)
-- Hints & editorials
-- Weekly / language-specific leaderboards
 - Async submission queue
 - OpenAPI/Swagger + load tests
 

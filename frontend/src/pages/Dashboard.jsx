@@ -30,6 +30,18 @@ export default function Dashboard() {
 
   const cards = [
     {
+      title: "Total XP",
+      value: data?.totalXp ?? "—",
+      color: "#f59e0b",
+      to: "/leaderboard",
+    },
+    {
+      title: "Level",
+      value: data?.level != null ? `Lv ${data.level}` : "—",
+      color: "#a78bfa",
+      to: "/profile",
+    },
+    {
       title: "Problems",
       value: data?.problems ?? "—",
       color: "#5b6cfa",
@@ -59,6 +71,12 @@ export default function Dashboard() {
       color: "#a78bfa",
       to: "/leaderboard",
     },
+    {
+      title: "Streak",
+      value: data?.currentStreak != null ? `🔥 ${data.currentStreak}` : "—",
+      color: "#ef4444",
+      to: "/profile",
+    },
   ];
 
   const languages = data?.languageBreakdown
@@ -73,7 +91,7 @@ export default function Dashboard() {
         <div className="page-content">
           <h1 className="page-title">Welcome back, {name} 👋</h1>
           <p className="page-subtitle">
-            Track progress, solve problems, and climb the leaderboard.
+            Track XP, climb levels, earn badges, and climb the leaderboard.
           </p>
 
           {loading ? (
@@ -95,6 +113,50 @@ export default function Dashboard() {
                 ))}
               </div>
 
+              {(data?.xpToNextLevel != null || data?.level != null) && (
+                <div className="section-card mt-4">
+                  <div className="section-head">
+                    <h3>
+                      Level {data?.level ?? 1} — {data?.totalXp ?? 0} XP
+                    </h3>
+                  </div>
+                  <div className="section-body">
+                    <p className="text-muted mb-2">
+                      {data?.xpToNextLevel ?? 0} XP to next level
+                    </p>
+                    <div
+                      style={{
+                        height: 10,
+                        borderRadius: 999,
+                        background: "var(--border)",
+                        overflow: "hidden",
+                      }}
+                    >
+                      <div
+                        style={{
+                          height: "100%",
+                          width: `${Math.min(
+                            100,
+                            Math.max(
+                              8,
+                              100 -
+                                ((data?.xpToNextLevel ?? 0) /
+                                  Math.max(
+                                    1,
+                                    (data?.totalXp ?? 0) + (data?.xpToNextLevel ?? 1)
+                                  )) *
+                                  100
+                            )
+                          )}%`,
+                          background: "linear-gradient(90deg, #f59e0b, #a78bfa)",
+                          borderRadius: 999,
+                        }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
               <div
                 className="stat-grid mt-4"
                 style={{ gridTemplateColumns: "repeat(auto-fill, minmax(160px, 1fr))" }}
@@ -114,7 +176,34 @@ export default function Dashboard() {
                   <h6>Hard Solved</h6>
                   <h1>{data?.hardSolved ?? 0}</h1>
                 </div>
+                <div className="neu-stat-card" style={{ "--card-accent": "#ef4444" }}>
+                  <div className="accent-line" />
+                  <h6>Longest Streak</h6>
+                  <h1>{data?.longestStreak ?? 0}</h1>
+                </div>
               </div>
+
+              {data?.badges?.length > 0 && (
+                <div className="section-card mt-4">
+                  <div className="section-head">
+                    <h3>Badges</h3>
+                  </div>
+                  <div className="section-body d-flex gap-3" style={{ flexWrap: "wrap" }}>
+                    {data.badges.map((b) => (
+                      <div
+                        key={b.badgeCode}
+                        className="badge-chip"
+                        title={b.description}
+                      >
+                        <strong>{b.title}</strong>
+                        <span className="text-muted" style={{ fontSize: 12 }}>
+                          {b.badgeCode}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               <div
                 style={{

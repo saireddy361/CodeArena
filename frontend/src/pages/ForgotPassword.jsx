@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import api from "../api/axios";
+import { notify } from "../utils/notify";
 import ThemeToggle from "../components/ThemeToggle";
 import Logo from "../components/Logo";
 
@@ -51,20 +52,20 @@ export default function ForgotPassword() {
 
   const sendOTP = async () => {
     if (!email.trim()) {
-      alert("Enter Email");
+      notify.error("Enter Email");
       return;
     }
     try {
       setLoading(true);
-      const res = await api.post("/auth/send-otp", {
-        email,
+      await api.post("/auth/send-otp", {
+        email: email.trim().toLowerCase(),
         purpose: "RESET_PASSWORD",
       });
-      alert(res.data.message);
+      // No success alert — OTP step UI is enough feedback
       setOtpSent(true);
       setTimer(60);
     } catch (err) {
-      alert(err.response?.data?.message || "Failed");
+      notify.error(err.response?.data?.message || "Failed to send OTP");
     } finally {
       setLoading(false);
     }
@@ -72,20 +73,23 @@ export default function ForgotPassword() {
 
   const verifyOTP = async () => {
     if (otp.length !== 6) {
-      alert("Enter valid OTP");
+      notify.error("Enter a valid 6-digit OTP");
       return;
     }
     try {
       setLoading(true);
       const res = await api.post("/auth/verify-otp", {
-        email,
+        email: email.trim().toLowerCase(),
         otp,
         purpose: "RESET_PASSWORD",
       });
-      alert(res.data.message);
+      if (res.data?.success === false) {
+        notify.error(res.data.message || "OTP Invalid");
+        return;
+      }
       setOtpVerified(true);
     } catch (err) {
-      alert(err.response?.data?.message || "OTP Invalid");
+      notify.error(err.response?.data?.message || "OTP Invalid");
     } finally {
       setLoading(false);
     }
@@ -93,19 +97,19 @@ export default function ForgotPassword() {
 
   const resetPassword = async () => {
     if (password !== confirmPassword) {
-      alert("Passwords do not match");
+      notify.error("Passwords do not match");
       return;
     }
     try {
       setLoading(true);
-      const res = await api.post("/auth/reset-password", {
-        email,
+      await api.post("/auth/reset-password", {
+        email: email.trim().toLowerCase(),
         password,
       });
-      alert(res.data.message || res.data);
+      notify.success("Password reset successfully");
       navigate("/login");
     } catch (err) {
-      alert(err.response?.data?.message || "Reset Failed");
+      notify.error(err.response?.data?.message || "Reset Failed");
     } finally {
       setLoading(false);
     }
@@ -147,11 +151,12 @@ export default function ForgotPassword() {
         {otpSent && !otpVerified && (
           <>
             <hr />
-            <div className="alert alert-success">
-              OTP has been sent to your email.
-            </div>
+            <p className="text-muted mb-2" style={{ fontSize: "0.9rem" }}>
+              Enter the 6-digit code we sent to <strong>{email}</strong>
+            </p>
             <button
               className="btn btn-link p-0"
+              type="button"
               onClick={() => {
                 setOtpSent(false);
                 setOtpVerified(false);
@@ -170,14 +175,19 @@ export default function ForgotPassword() {
                 onChange={(e) => setOtp(e.target.value)}
               />
             </div>
-            <button className="btn btn-success w-100" onClick={verifyOTP}>
+            <button
+              className="btn btn-success w-100"
+              type="button"
+              onClick={verifyOTP}
+              disabled={loading}
+            >
               Verify OTP
             </button>
             <div className="text-center mt-3">
               {timer > 0 ? (
                 <small className="text-muted">Resend OTP in {timer}s</small>
               ) : (
-                <button className="btn btn-link" onClick={sendOTP}>
+                <button className="btn btn-link" type="button" onClick={sendOTP}>
                   Resend OTP
                 </button>
               )}
@@ -188,9 +198,9 @@ export default function ForgotPassword() {
         {otpVerified && (
           <>
             <hr />
-            <div className="alert alert-success">
-              ✓ Email Verified Successfully
-            </div>
+            <p className="text-muted mb-3" style={{ fontSize: "0.9rem" }}>
+              Email verified. Choose a new password.
+            </p>
             <div className="mb-3">
               <label className="form-label">Password</label>
               <div className="input-group">
