@@ -37,8 +37,25 @@ public class User {
     @Column(nullable = false, unique = true)
     private String email;
 
-    @Column(nullable = false)
+    /**
+     * Password hash for email/password accounts.
+     * Null or random for Google-only accounts (they sign in via Google).
+     */
+    @Column(nullable = true)
     private String password;
+
+    /**
+     * LOCAL = email/password, GOOGLE = Google Sign-In.
+     * Nullable at JPA level so Hibernate can add the column on existing DBs;
+     * {@link com.psdp.backend.config.UserAuthSchemaFix} backfills + sets NOT NULL.
+     */
+    @Builder.Default
+    @Column(name = "auth_provider", length = 20, nullable = true)
+    private String authProvider = "LOCAL";
+
+    /** Google account subject (sub) when linked. */
+    @Column(name = "google_sub", length = 128)
+    private String googleSub;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)

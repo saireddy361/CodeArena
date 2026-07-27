@@ -1,13 +1,10 @@
-import ThemeToggle from "../components/ThemeToggle";
+import AuthLayout from "../components/auth/AuthLayout";
 import LoginForm from "../components/auth/LoginForm";
 
 export default function Login() {
   return (
-    <div className="auth-shell">
-      <div className="auth-theme-bar">
-        <ThemeToggle />
-      </div>
+    <AuthLayout>
       <LoginForm />
-    </div>
+    </AuthLayout>
   );
 }

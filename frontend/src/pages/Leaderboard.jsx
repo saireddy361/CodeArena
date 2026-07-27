@@ -60,7 +60,7 @@ export default function Leaderboard() {
             className="d-flex gap-3 mb-4"
             style={{ flexWrap: "wrap", alignItems: "center" }}
           >
-            <div className="btn-group">
+            <div className="d-flex gap-2">
               {TYPES.map((t) => (
                 <button
                   key={t.value}

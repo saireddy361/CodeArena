@@ -1,197 +1,150 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { FiEye, FiEyeOff, FiMail, FiShield } from "react-icons/fi";
 import api from "../../api/axios";
 import { notify } from "../../utils/notify";
-import Logo from "../Logo";
+import GoogleAuthButton from "./GoogleAuthButton";
 
-function isEmailAlreadyRegistered(message) {
-  if (!message) return false;
-  const m = String(message).toUpperCase();
-  return (
-    m.includes("EMAIL_ALREADY_REGISTERED") ||
-    m.includes("EMAIL ALREADY EXISTS") ||
-    m.includes("ALREADY REGISTERED")
-  );
-}
+const OTP_LENGTH = 6;
 
-function applyLoginSession(data, email) {
-  localStorage.setItem("token", data.token);
-  localStorage.setItem("role", data.role);
-  localStorage.setItem("fullName", data.fullName);
-  if (email) localStorage.setItem("email", email);
-}
-
-/**
- * @param {{ embedded?: boolean, onSwitchLogin?: () => void, onClose?: () => void }} props
- */
-export default function RegisterForm({
-  embedded = false,
-  onSwitchLogin,
-  onClose,
-}) {
+export default function RegisterForm() {
   const navigate = useNavigate();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [otp, setOtp] = useState("");
+  const [otpDigits, setOtpDigits] = useState(Array(OTP_LENGTH).fill(""));
+  const otpRefs = useRef([]);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [otpSent, setOtpSent] = useState(false);
   const [otpVerified, setOtpVerified] = useState(false);
-  /** Email already has an account — show password login instead of OTP */
-  const [existingAccount, setExistingAccount] = useState(false);
   const [loading, setLoading] = useState(false);
   const [timer, setTimer] = useState(60);
-  const [passwordChecks, setPasswordChecks] = useState({
-    length: false,
-    upper: false,
-    lower: false,
-    number: false,
-    special: false,
-  });
+  const [fullNameError, setFullNameError] = useState("");
+  const [emailError, setEmailError] = useState("");
+  const [otpError, setOtpError] = useState("");
+  const [passwordError, setPasswordError] = useState("");
+  const [confirmPasswordError, setConfirmPasswordError] = useState("");
 
-  useEffect(() => {
-    setPasswordChecks({
-      length: password.length >= 7,
-      upper: /[A-Z]/.test(password),
-      lower: /[a-z]/.test(password),
-      number: /[0-9]/.test(password),
-      special: /[^A-Za-z0-9]/.test(password),
-    });
-  }, [password]);
+  const passwordChecks = {
+    length: password.length >= 7,
+    upper: /[A-Z]/.test(password),
+    lower: /[a-z]/.test(password),
+    number: /[0-9]/.test(password),
+    special: /[^A-Za-z0-9]/.test(password),
+  };
 
   const strength = Object.values(passwordChecks).filter(Boolean).length * 20;
-  const strengthColor =
-    strength < 40 ? "bg-danger" : strength < 80 ? "bg-warning" : "bg-success";
-  const strengthText =
-    strength < 40 ? "Weak" : strength < 80 ? "Medium" : "Strong";
+  const strengthText = strength < 40 ? "Weak" : strength < 80 ? "Medium" : "Strong";
+  const strengthClass =
+    strength < 40 ? "is-weak" : strength < 80 ? "is-fair" : strength < 100 ? "is-good" : "is-strong";
+
+  const validateFullName = (value) => {
+    if (!value.trim()) return "Full name is required";
+    if (value.trim().length < 2) return "Name must be at least 2 characters";
+    return "";
+  };
+
+  const validateEmail = (value) => {
+    if (!value.trim()) return "Email is required";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return "Enter a valid email";
+    return "";
+  };
+
+  const validateOtp = (value) => {
+    if (!value) return "OTP is required";
+    if (value.length !== 6) return "Enter the 6-digit code";
+    if (!/^\d{6}$/.test(value)) return "OTP must be numeric";
+    return "";
+  };
+
+  const validatePassword = (value) => {
+    if (!value) return "Password is required";
+    if (!passwordChecks.length) return "At least 7 characters";
+    if (!passwordChecks.upper) return "Needs uppercase letter";
+    if (!passwordChecks.lower) return "Needs lowercase letter";
+    if (!passwordChecks.number) return "Needs a number";
+    if (!passwordChecks.special) return "Needs special character";
+    return "";
+  };
+
+  const validateConfirmPassword = (value) => {
+    if (!value) return "Confirm your password";
+    if (value !== password) return "Passwords do not match";
+    return "";
+  };
 
   useEffect(() => {
-    if (!otpSent) return;
-    if (timer <= 0) return;
-    const interval = setInterval(() => {
-      setTimer((prev) => prev - 1);
-    }, 1000);
+    if (!otpSent || timer <= 0) return;
+    const interval = setInterval(() => setTimer((prev) => prev - 1), 1000);
     return () => clearInterval(interval);
   }, [otpSent, timer]);
 
-  const goAfterLogin = (role) => {
-    notify.success("Welcome back!");
-    if (role === "ADMIN") {
-      navigate("/admin");
-    } else {
-      navigate("/dashboard");
-    }
-  };
-
-  /** Login with email + password (for existing accounts found during register) */
-  const loginWithPassword = async () => {
-    if (!email.trim()) {
-      notify.error("Enter Email");
-      return;
-    }
-    if (!password) {
-      notify.error("Enter your password to login");
-      return;
-    }
-    try {
-      setLoading(true);
-      const response = await api.post("/auth/login", {
-        email: email.trim().toLowerCase(),
-        password,
-      });
-      applyLoginSession(response.data, email.trim().toLowerCase());
-      goAfterLogin(response.data.role);
-    } catch (err) {
-      notify.error(
-        err.response?.data?.message ||
-          "Incorrect password. Try again or use Forgot Password."
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
+  useEffect(() => {
+    setOtp(otpDigits.join(""));
+  }, [otpDigits]);
 
   const sendOTP = async () => {
-    if (!fullName.trim()) {
-      notify.error("Enter Full Name");
-      return;
-    }
-    if (!email.trim()) {
-      notify.error("Enter Email");
-      return;
-    }
+    const fnErr = validateFullName(fullName);
+    const eErr = validateEmail(email);
+    setFullNameError(fnErr);
+    setEmailError(eErr);
+    if (fnErr || eErr) return;
+
     try {
       setLoading(true);
       const res = await api.post("/auth/send-otp", {
         email: email.trim().toLowerCase(),
         purpose: "REGISTER",
       });
-      notify.success(res.data.message || "OTP sent");
-      setExistingAccount(false);
+      notify.success(res.data.message || "OTP sent successfully!");
       setOtpSent(true);
       setTimer(60);
+      setOtpDigits(Array(OTP_LENGTH).fill(""));
+      setOtp("");
+      setOtpError("");
     } catch (err) {
-      const msg =
-        err.response?.data?.message ||
-        err.response?.data ||
-        "Failed to send OTP";
-      if (isEmailAlreadyRegistered(msg)) {
-        setExistingAccount(true);
-        setOtpSent(false);
-        setOtpVerified(false);
-        notify.info(
-          "This email is already registered. Enter your password to login."
-        );
-      } else {
-        notify.error(typeof msg === "string" ? msg : "Failed to send OTP");
-      }
+      notify.error(err.response?.data?.message || err.response?.data || "Failed to send OTP");
     } finally {
       setLoading(false);
     }
   };
 
   const verifyOTP = async () => {
-    if (otp.length !== 6) {
-      notify.error("Enter valid OTP");
-      return;
-    }
+    const code = otpDigits.join("");
+    const oErr = validateOtp(code);
+    setOtpError(oErr);
+    if (oErr) return;
+
     try {
       setLoading(true);
       const res = await api.post("/auth/verify-otp", {
         email: email.trim().toLowerCase(),
-        otp,
+        otp: code,
         purpose: "REGISTER",
       });
       if (res.data?.success === false) {
-        notify.error(res.data.message || "OTP Invalid");
+        notify.error(res.data.message || "Invalid OTP");
         return;
       }
-      notify.success(res.data.message || "OTP verified");
+      notify.success(res.data.message || "Email verified!");
       setOtpVerified(true);
     } catch (err) {
-      notify.error(err.response?.data?.message || "OTP Invalid");
+      notify.error(err.response?.data?.message || "Invalid OTP");
     } finally {
       setLoading(false);
     }
   };
 
   const register = async () => {
-    if (password !== confirmPassword) {
-      notify.error("Passwords do not match");
-      return;
-    }
-    if (
-      !passwordChecks.length ||
-      !passwordChecks.upper ||
-      !passwordChecks.lower ||
-      !passwordChecks.number ||
-      !passwordChecks.special
-    ) {
-      notify.error("Password does not satisfy all requirements");
-      return;
-    }
+    const pErr = validatePassword(password);
+    const cpErr = validateConfirmPassword(confirmPassword);
+    setPasswordError(pErr);
+    setConfirmPasswordError(cpErr);
+    if (pErr || cpErr) return;
+
     try {
       setLoading(true);
       const res = await api.post("/auth/register", {
@@ -199,374 +152,331 @@ export default function RegisterForm({
         email: email.trim().toLowerCase(),
         password,
       });
-      // Some backends return plain string, others ApiResponse
       const msg =
         typeof res.data === "string"
           ? res.data
-          : res.data?.message || "Registered successfully";
-
-      if (isEmailAlreadyRegistered(msg)) {
-        // Try login with the password they just entered
-        try {
-          const loginRes = await api.post("/auth/login", {
-            email: email.trim().toLowerCase(),
-            password,
-          });
-          applyLoginSession(loginRes.data, email.trim().toLowerCase());
-          goAfterLogin(loginRes.data.role);
-          return;
-        } catch {
-          setExistingAccount(true);
-          notify.info(
-            "Account already exists. Enter the correct password to login."
-          );
-          return;
-        }
-      }
-
+          : res.data?.message || "Registration successful!";
       notify.success(msg);
-      if (onSwitchLogin) {
-        onSwitchLogin();
-      } else {
-        navigate("/login");
-      }
+      navigate("/login");
     } catch (err) {
-      const msg = err.response?.data?.message || err.response?.data || "";
-      if (isEmailAlreadyRegistered(msg)) {
-        // Email exists — try login with password used at register
-        try {
-          const loginRes = await api.post("/auth/login", {
-            email: email.trim().toLowerCase(),
-            password,
-          });
-          applyLoginSession(loginRes.data, email.trim().toLowerCase());
-          goAfterLogin(loginRes.data.role);
-          return;
-        } catch {
-          setExistingAccount(true);
-          notify.error(
-            "This email is already registered. Password is incorrect — try again or use Forgot Password."
-          );
-          return;
-        }
-      }
-      notify.error(
-        typeof msg === "string" && msg
-          ? msg.replace(/^EMAIL_ALREADY_REGISTERED:\s*/i, "")
-          : "Registration Failed"
-      );
+      notify.error(err.response?.data?.message || err.response?.data || "Registration failed");
     } finally {
       setLoading(false);
     }
   };
 
-  const resetToNewRegister = () => {
-    setExistingAccount(false);
-    setOtpSent(false);
-    setOtpVerified(false);
-    setOtp("");
-    setPassword("");
-    setConfirmPassword("");
+  const handleFullNameBlur = () => setFullNameError(validateFullName(fullName));
+  const handleEmailBlur = () => setEmailError(validateEmail(email));
+  const handlePasswordBlur = () => setPasswordError(validatePassword(password));
+  const handleConfirmBlur = () => setConfirmPasswordError(validateConfirmPassword(confirmPassword));
+
+  const handleOtpChange = (index, raw) => {
+    const digit = raw.replace(/\D/g, "").slice(-1);
+    const next = [...otpDigits];
+    next[index] = digit;
+    setOtpDigits(next);
+    if (otpError) setOtpError("");
+    if (digit && index < OTP_LENGTH - 1) {
+      otpRefs.current[index + 1]?.focus();
+    }
+  };
+
+  const handleOtpKeyDown = (index, e) => {
+    if (e.key === "Backspace" && !otpDigits[index] && index > 0) {
+      otpRefs.current[index - 1]?.focus();
+    }
+    if (e.key === "ArrowLeft" && index > 0) {
+      e.preventDefault();
+      otpRefs.current[index - 1]?.focus();
+    }
+    if (e.key === "ArrowRight" && index < OTP_LENGTH - 1) {
+      e.preventDefault();
+      otpRefs.current[index + 1]?.focus();
+    }
+  };
+
+  const handleOtpPaste = (e) => {
+    e.preventDefault();
+    const pasted = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, OTP_LENGTH);
+    if (!pasted) return;
+    const next = Array(OTP_LENGTH).fill("");
+    pasted.split("").forEach((ch, i) => {
+      next[i] = ch;
+    });
+    setOtpDigits(next);
+    if (otpError) setOtpError("");
+    const focusIdx = Math.min(pasted.length, OTP_LENGTH - 1);
+    otpRefs.current[focusIdx]?.focus();
+  };
+
+  const formatTimer = (s) => {
+    const m = Math.floor(s / 60);
+    const sec = s % 60;
+    return `${m}:${sec.toString().padStart(2, "0")}`;
   };
 
   return (
-    <div className={`auth-card wide ${embedded ? "embedded" : ""}`}>
+    <>
       <div className="auth-brand">
-        {!embedded && <Logo size={56} showWordmark wordmarkSize="lg" stacked />}
-        {embedded ? (
-          <div className="auth-panel-head">
-            <h2 className="auth-title mb-0">
-              {existingAccount ? "Welcome back" : "Create account"}
-            </h2>
-            {onClose && (
-              <button
-                type="button"
-                className="auth-close-btn"
-                onClick={onClose}
-                aria-label="Close"
-              >
-                ×
-              </button>
-            )}
-          </div>
-        ) : (
-          <h1 style={{ marginTop: 14 }}>
-            {existingAccount ? "Account exists" : "Create your account"}
-          </h1>
-        )}
-        <p>
-          {existingAccount
-            ? "This email is already registered. Login with your password."
-            : "Join and start solving problems"}
+        <h1 className="auth-title">
+          {otpVerified
+            ? "Set your password"
+            : otpSent
+              ? "Verify your email"
+              : "Create account"}
+        </h1>
+        <p className="auth-sub">
+          {otpVerified
+            ? "Choose a strong password to complete registration."
+            : otpSent
+              ? `Enter the 6-digit code sent to ${email}`
+              : "Start solving coding challenges today."}
         </p>
       </div>
 
-      {/* ---------- Existing account → login with password ---------- */}
-      {existingAccount && (
+      {!otpSent && (
         <>
-          <div className="alert alert-info mb-3">
-            An account with <strong>{email}</strong> already exists. Enter your
-            password to continue.
+          <GoogleAuthButton mode="register" />
+          <div className="auth-divider">
+            <span>or</span>
           </div>
+        </>
+      )}
 
-          <div className="mb-3">
-            <label className="form-label">Email</label>
-            <input
-              type="email"
-              className="form-control"
-              value={email}
-              disabled
-            />
-          </div>
-
-          <div className="mb-3">
-            <label className="form-label">Password</label>
-            <div className="input-group">
+      {!otpSent && (
+        <>
+          <div className="auth-field">
+            <div className="input-wrapper">
               <input
-                type={showPassword ? "text" : "password"}
-                className="form-control"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Your password"
-                autoFocus
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") loginWithPassword();
+                id="reg-fullname"
+                type="text"
+                className={`auth-input ${fullNameError ? "error" : ""} ${fullName ? "filled" : ""}`}
+                placeholder=" "
+                value={fullName}
+                onChange={(e) => {
+                  setFullName(e.target.value);
+                  if (fullNameError) setFullNameError("");
                 }}
+                onBlur={handleFullNameBlur}
+                required
+                autoComplete="name"
               />
-              <button
-                className="btn btn-outline-secondary"
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-              >
-                {showPassword ? "Hide" : "Show"}
-              </button>
+              <label htmlFor="reg-fullname">Full name</label>
+              {fullNameError && <span className="input-error">{fullNameError}</span>}
             </div>
           </div>
 
-          <div className="text-end mb-3">
-            <Link to="/forgot-password" className="btn-link">
-              Forgot Password?
-            </Link>
+          <div className="auth-field">
+            <div className="input-wrapper">
+              <input
+                id="reg-email"
+                type="email"
+                className={`auth-input ${emailError ? "error" : ""} ${email ? "filled" : ""}`}
+                placeholder=" "
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (emailError) setEmailError("");
+                }}
+                onBlur={handleEmailBlur}
+                required
+                autoComplete="email"
+              />
+              <label htmlFor="reg-email">Email address</label>
+              {emailError && <span className="input-error">{emailError}</span>}
+            </div>
           </div>
 
           <button
-            className="btn btn-primary w-100"
             type="button"
-            onClick={loginWithPassword}
+            className={`auth-submit ${loading ? "loading" : ""}`}
+            onClick={sendOTP}
             disabled={loading}
           >
-            {loading ? "Signing in…" : "Login with password"}
-          </button>
-
-          <button
-            type="button"
-            className="btn btn-link w-100 mt-2"
-            onClick={resetToNewRegister}
-          >
-            Use a different email
+            <span>{loading ? "Sending…" : "Continue"}</span>
+            {loading && <span className="spinner" aria-hidden="true" />}
           </button>
         </>
       )}
 
-      {/* ---------- Normal registration flow ---------- */}
-      {!existingAccount && (
+      {otpSent && !otpVerified && (
         <>
-          <div className="mb-3">
-            <label className="form-label">Full Name</label>
-            <input
-              type="text"
-              className="form-control"
-              value={fullName}
-              disabled={otpSent}
-              onChange={(e) => setFullName(e.target.value)}
-            />
+          <div className="auth-otp-header">
+            <div className="auth-otp-icon" aria-hidden>
+              <FiShield size={24} />
+            </div>
+            <p className="auth-sub" style={{ margin: 0 }}>
+              We sent a verification code to <strong>{email}</strong>
+            </p>
           </div>
 
-          <div className="mb-3">
-            <label className="form-label">Email</label>
-            <input
-              type="email"
-              className="form-control"
-              value={email}
-              disabled={otpSent}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </div>
-
-          {!otpSent && (
-            <button
-              className="btn btn-primary w-100"
-              type="button"
-              onClick={sendOTP}
-              disabled={loading}
+          <div className="auth-field">
+            <div
+              className="auth-otp-boxes"
+              role="group"
+              aria-label="One-time password"
+              onPaste={handleOtpPaste}
             >
-              {loading ? "Checking…" : "Send OTP"}
-            </button>
-          )}
-
-          {otpSent && !otpVerified && (
-            <>
-              <hr />
-              <div className="alert alert-success">
-                OTP has been sent to your email.
-              </div>
-              <button
-                className="btn btn-link p-0"
-                type="button"
-                onClick={() => {
-                  setOtpSent(false);
-                  setOtpVerified(false);
-                  setOtp("");
-                }}
-              >
-                Change Email
-              </button>
-              <div className="mb-3 mt-3">
-                <label className="form-label">Enter OTP</label>
+              {otpDigits.map((digit, i) => (
                 <input
+                  key={i}
+                  ref={(el) => {
+                    otpRefs.current[i] = el;
+                  }}
                   type="text"
-                  maxLength={6}
-                  className="form-control text-center"
-                  value={otp}
-                  onChange={(e) => setOtp(e.target.value)}
+                  inputMode="numeric"
+                  autoComplete={i === 0 ? "one-time-code" : "off"}
+                  maxLength={1}
+                  className={`auth-otp-box ${digit ? "is-filled" : ""} ${otpError ? "is-error" : ""}`}
+                  value={digit}
+                  onChange={(e) => handleOtpChange(i, e.target.value)}
+                  onKeyDown={(e) => handleOtpKeyDown(i, e)}
+                  aria-label={`Digit ${i + 1}`}
                 />
-              </div>
-              <button
-                className="btn btn-success w-100"
-                type="button"
-                onClick={verifyOTP}
-                disabled={loading}
-              >
-                Verify OTP
-              </button>
-              <div className="text-center mt-3">
-                {timer > 0 ? (
-                  <small className="text-muted">Resend OTP in {timer}s</small>
-                ) : (
-                  <button className="btn btn-link" type="button" onClick={sendOTP}>
-                    Resend OTP
-                  </button>
-                )}
-              </div>
-            </>
-          )}
+              ))}
+            </div>
+            {otpError && <span className="input-error">{otpError}</span>}
+          </div>
 
-          {otpVerified && (
-            <>
-              <hr />
-              <div className="alert alert-success">
-                ✓ Email Verified Successfully
-              </div>
-              <div className="mb-3">
-                <label className="form-label">Password</label>
-                <div className="input-group">
-                  <input
-                    type={showPassword ? "text" : "password"}
-                    className="form-control"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                  />
-                  <button
-                    className="btn btn-outline-secondary"
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                  >
-                    {showPassword ? "Hide" : "Show"}
-                  </button>
-                </div>
-                <div className="progress mt-3">
-                  <div
-                    className={`progress-bar ${strengthColor}`}
-                    style={{ width: `${strength}%` }}
-                  >
-                    {strengthText}
-                  </div>
-                </div>
-                <div className="mt-3">
-                  <p
-                    className={
-                      passwordChecks.length ? "text-success" : "text-danger"
-                    }
-                  >
-                    {passwordChecks.length ? "✔" : "✖"} Minimum 7 Characters
-                  </p>
-                  <p
-                    className={
-                      passwordChecks.upper ? "text-success" : "text-danger"
-                    }
-                  >
-                    {passwordChecks.upper ? "✔" : "✖"} Uppercase Letter
-                  </p>
-                  <p
-                    className={
-                      passwordChecks.lower ? "text-success" : "text-danger"
-                    }
-                  >
-                    {passwordChecks.lower ? "✔" : "✖"} Lowercase Letter
-                  </p>
-                  <p
-                    className={
-                      passwordChecks.number ? "text-success" : "text-danger"
-                    }
-                  >
-                    {passwordChecks.number ? "✔" : "✖"} Number
-                  </p>
-                  <p
-                    className={
-                      passwordChecks.special ? "text-success" : "text-danger"
-                    }
-                  >
-                    {passwordChecks.special ? "✔" : "✖"} Special Character
-                  </p>
-                </div>
-              </div>
-              <div className="mb-3">
-                <label className="form-label">Confirm Password</label>
-                <div className="input-group">
-                  <input
-                    type={showConfirmPassword ? "text" : "password"}
-                    className="form-control"
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                  />
-                  <button
-                    className="btn btn-outline-secondary"
-                    type="button"
-                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                  >
-                    {showConfirmPassword ? "Hide" : "Show"}
-                  </button>
-                </div>
-              </div>
+          <button
+            type="button"
+            className={`auth-submit ${loading ? "loading" : ""}`}
+            onClick={verifyOTP}
+            disabled={loading || otpDigits.join("").length !== 6}
+          >
+            <span>{loading ? "Verifying…" : "Verify"}</span>
+            {loading && <span className="spinner" aria-hidden="true" />}
+          </button>
+
+          <div className="auth-timer">
+            {timer > 0 ? (
+              <small>
+                Resend OTP in <strong>{formatTimer(timer)}</strong>
+              </small>
+            ) : (
               <button
-                className="btn btn-primary w-100"
                 type="button"
-                onClick={register}
+                className="auth-forgot-link"
+                onClick={sendOTP}
                 disabled={loading}
               >
-                Create Account 🚀
+                Resend OTP
               </button>
-            </>
-          )}
+            )}
+          </div>
+
+          <button
+            type="button"
+            className="auth-change-email"
+            onClick={() => {
+              setOtpSent(false);
+              setOtpDigits(Array(OTP_LENGTH).fill(""));
+              setOtp("");
+              setOtpError("");
+            }}
+          >
+            <FiMail size={14} style={{ marginRight: 6, verticalAlign: "-2px" }} aria-hidden />
+            Change email
+          </button>
         </>
       )}
 
-      <div className="text-center mt-4" style={{ color: "var(--text)" }}>
-        Already have an account?
-        {onSwitchLogin ? (
+      {otpVerified && (
+        <>
+          <div className="auth-success-banner">
+            <p>✓ Email verified successfully</p>
+          </div>
+
+          <div className="auth-field">
+            <div className="auth-input-group input-wrapper">
+              <input
+                id="reg-password"
+                type={showPassword ? "text" : "password"}
+                className={`auth-input ${passwordError ? "error" : ""} ${password ? "filled" : ""}`}
+                placeholder=" "
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  if (passwordError) setPasswordError("");
+                }}
+                onBlur={handlePasswordBlur}
+                autoComplete="new-password"
+              />
+              <label htmlFor="reg-password">Password</label>
+              <button
+                type="button"
+                className="auth-toggle-pw"
+                onClick={() => setShowPassword(!showPassword)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+              >
+                {showPassword ? <FiEyeOff size={18} aria-hidden /> : <FiEye size={18} aria-hidden />}
+              </button>
+            </div>
+            {passwordError && <span className="auth-field-hint is-error">{passwordError}</span>}
+
+            <div className="auth-strength" aria-label={`Password strength: ${strengthText}`}>
+              <div className={`auth-strength-bar ${strengthClass}`} style={{ width: `${strength}%` }} />
+              <span className="auth-strength-label">{strengthText}</span>
+            </div>
+
+            <ul className="auth-pw-checks">
+              <li className={passwordChecks.length ? "is-ok" : ""}>Minimum 7 characters</li>
+              <li className={passwordChecks.upper ? "is-ok" : ""}>Uppercase letter</li>
+              <li className={passwordChecks.lower ? "is-ok" : ""}>Lowercase letter</li>
+              <li className={passwordChecks.number ? "is-ok" : ""}>Number</li>
+              <li className={passwordChecks.special ? "is-ok" : ""}>Special character</li>
+            </ul>
+          </div>
+
+          <div className="auth-field">
+            <div className="auth-input-group input-wrapper">
+              <input
+                id="reg-confirm"
+                type={showConfirmPassword ? "text" : "password"}
+                className={`auth-input ${confirmPasswordError ? "error" : ""} ${confirmPassword ? "filled" : ""}`}
+                placeholder=" "
+                value={confirmPassword}
+                onChange={(e) => {
+                  setConfirmPassword(e.target.value);
+                  if (confirmPasswordError) setConfirmPasswordError("");
+                }}
+                onBlur={handleConfirmBlur}
+                autoComplete="new-password"
+              />
+              <label htmlFor="reg-confirm">Confirm password</label>
+              <button
+                type="button"
+                className="auth-toggle-pw"
+                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                aria-label={showConfirmPassword ? "Hide password" : "Show password"}
+              >
+                {showConfirmPassword ? (
+                  <FiEyeOff size={18} aria-hidden />
+                ) : (
+                  <FiEye size={18} aria-hidden />
+                )}
+              </button>
+            </div>
+            {confirmPasswordError && (
+              <span className="auth-field-hint is-error">{confirmPasswordError}</span>
+            )}
+          </div>
+
           <button
             type="button"
-            className="btn-link fw-bold ms-2 p-0 border-0 bg-transparent"
-            onClick={onSwitchLogin}
+            className={`auth-submit ${loading ? "loading" : ""}`}
+            onClick={register}
+            disabled={loading}
           >
-            Login
+            <span>{loading ? "Creating account…" : "Create account"}</span>
+            {loading && <span className="spinner" aria-hidden="true" />}
           </button>
-        ) : (
-          <Link to="/login" className="ms-2 fw-bold">
-            Login
-          </Link>
-        )}
-      </div>
-    </div>
+        </>
+      )}
+
+      <p className="auth-footer-link">
+        Already have an account? <Link to="/login">Sign in</Link>
+      </p>
+    </>
   );
 }

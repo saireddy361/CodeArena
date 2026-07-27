@@ -4,6 +4,7 @@ import api from "../api/axios";
 import Editor from "@monaco-editor/react";
 import { notify } from "../utils/notify";
 import SubmissionResultModal from "../components/common/SubmissionResultModal";
+import ConfirmModal from "../components/ConfirmModal";
 import TestCaseCard from "../components/problem/TestCaseCard";
 import ThemeToggle from "../components/ThemeToggle";
 import MarkdownContent from "../components/MarkdownContent";
@@ -80,6 +81,7 @@ export default function ProblemDetails() {
   const [judgeResult, setJudgeResult] = useState(null);
   const [unlockingHint, setUnlockingHint] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [showSubmitConfirm, setShowSubmitConfirm] = useState(false);
   /** Left panel width as % — default 42%; only changes when user drags */
   const [leftPct, setLeftPct] = useState(() =>
     readUserSplit(SPLIT_H_KEY, LEFT_DEFAULT_PCT, LEFT_MIN_PCT, LEFT_MAX_PCT)
@@ -201,9 +203,20 @@ export default function ProblemDetails() {
     }
   }, [scrollToResults]);
 
+  const requestSubmit = useCallback(() => {
+    const { problem: p, code: src } = stateRef.current;
+    if (!p || submittingRef.current || runningRef.current) return;
+    if (!src?.trim()) {
+      notify.error("Write some code before submitting");
+      return;
+    }
+    setShowSubmitConfirm(true);
+  }, []);
+
   const submitSolution = useCallback(async () => {
     const { problem: p, language: lang, code: src } = stateRef.current;
     if (!p || submittingRef.current) return;
+    setShowSubmitConfirm(false);
     try {
       submittingRef.current = true;
       setSubmitting(true);
@@ -260,14 +273,14 @@ export default function ProblemDetails() {
       e.preventDefault();
       e.stopPropagation();
       if (e.shiftKey) {
-        submitSolution();
+        requestSubmit();
       } else {
         runCode();
       }
     };
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [runCode, submitSolution]);
+  }, [runCode, requestSubmit]);
 
   const handleEditorMount = (editor, monaco) => {
     editorRef.current = editor;
@@ -278,7 +291,7 @@ export default function ProblemDetails() {
     );
     editor.addCommand(
       monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.Enter,
-      () => submitSolution()
+      () => requestSubmit()
     );
     // Ensure editor can receive scroll / focus
     editor.layout();
@@ -849,7 +862,7 @@ export default function ProblemDetails() {
               <button
                 type="button"
                 className="btn btn-success"
-                onClick={submitSolution}
+                onClick={requestSubmit}
                 disabled={running || submitting}
               >
                 {submitting ? "Submitting…" : "✓ Submit"}
@@ -858,6 +871,23 @@ export default function ProblemDetails() {
           </div>
         </div>
       </div>
+
+      <ConfirmModal
+        show={showSubmitConfirm}
+        title="Submit solution?"
+        message={
+          problem
+            ? `Submit your ${language} solution for “${problem.title}”? It will be judged against all hidden test cases.`
+            : "Submit this solution for full judging?"
+        }
+        confirmLabel={submitting ? "Submitting…" : "Submit"}
+        cancelLabel="Cancel"
+        confirmVariant="primary"
+        onConfirm={submitSolution}
+        onCancel={() => {
+          if (!submitting) setShowSubmitConfirm(false);
+        }}
+      />
 
       <SubmissionResultModal
         show={showResult}

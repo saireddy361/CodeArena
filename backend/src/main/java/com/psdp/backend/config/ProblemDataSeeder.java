@@ -22,11 +22,12 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 
 /**
- * Wipes the problem bank and reseeds 150 full problems (50 Easy / 50 Medium / 50 Hard)
+ * Seeds the problem bank with 150 full problems (50 Easy / 50 Medium / 50 Hard)
  * with starter codes, sample + hidden tests, hints, and editorials.
  *
- * Controlled by {@code app.seed.problems.force=true}.
- * Set {@code app.seed.problems.force=false} after first successful seed to skip wipe on restart.
+ * <p><b>Default is safe:</b> does not wipe existing data on restart.
+ * Set {@code app.seed.problems.force=true} only when you intentionally want to
+ * wipe problems <em>and</em> all submissions / progress and reseed from scratch.
  */
 @Component
 @Order(100)
@@ -39,8 +40,11 @@ public class ProblemDataSeeder implements ApplicationRunner {
     @PersistenceContext
     private EntityManager entityManager;
 
-    /** When true, always wipe + reseed. When false, seed only if catalog v3 already present. */
-    @org.springframework.beans.factory.annotation.Value("${app.seed.problems.force:true}")
+    /**
+     * When true, wipe submissions/progress/problems and reseed.
+     * Default false so server restarts never zero out user submissions.
+     */
+    @org.springframework.beans.factory.annotation.Value("${app.seed.problems.force:false}")
     private boolean forceReseed;
 
     public ProblemDataSeeder(
@@ -60,13 +64,28 @@ public class ProblemDataSeeder implements ApplicationRunner {
                         && p.getHint1() != null
                         && p.getEditorialExplanation() != null);
 
-        if (!forceReseed && isV3) {
-            log.info("Problem seed skipped — catalog v3 already present ({} problems)", existing);
+        // Catalog already correct — never touch user data on restart
+        if (isV3 && !forceReseed) {
+            log.info("Problem seed skipped — catalog v3 already present ({} problems). Submissions preserved.", existing);
             return;
         }
 
-        log.info("Wiping problem-related data (force={}, existing={})...", forceReseed, existing);
-        wipeAllProblemData();
+        // Data exists but force is off — do NOT wipe (this was zeroing submissions every restart)
+        if (!forceReseed && existing > 0) {
+            log.warn(
+                    "Problem seed skipped — {} problems already exist and app.seed.problems.force=false. "
+                            + "Submissions and progress are preserved. "
+                            + "Set app.seed.problems.force=true only if you intentionally want a full wipe + reseed.",
+                    existing);
+            return;
+        }
+
+        if (forceReseed && existing > 0) {
+            log.warn("FORCE RESEED: wiping problem-related data (this deletes ALL submissions/progress)...");
+            wipeAllProblemData();
+        } else {
+            log.info("Seeding problem catalog into empty database...");
+        }
 
         List<SeedProblem> catalog = ProblemCatalog150.all();
         int easy = 0, medium = 0, hard = 0;
@@ -79,7 +98,9 @@ public class ProblemDataSeeder implements ApplicationRunner {
             }
         }
 
-        log.info("Seeded {} problems (Easy={}, Medium={}, Hard={}). Set app.seed.problems.force=false to avoid wipe on restart.",
+        log.info(
+                "Seeded {} problems (Easy={}, Medium={}, Hard={}). "
+                        + "Keep app.seed.problems.force=false so restarts do not wipe submissions.",
                 catalog.size(), easy, medium, hard);
     }
 

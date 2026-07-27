@@ -13,6 +13,14 @@ import AdminDashboard from "./pages/AdminDashboard";
 import ManageProblems from "./pages/ManageProblems";
 import ManageUsers from "./pages/ManageUsers";
 import ManageSubmissions from "./pages/ManageSubmissions";
+import Sandbox from "./pages/Sandbox";
+import Assessments from "./pages/assessment/Assessments";
+import CreateAssessment from "./pages/assessment/CreateAssessment";
+import HostDashboard from "./pages/assessment/HostDashboard";
+import JoinAssessment from "./pages/assessment/JoinAssessment";
+import WaitingRoom from "./pages/assessment/WaitingRoom";
+import AssessmentArena from "./pages/assessment/AssessmentArena";
+import AssessmentResults from "./pages/assessment/AssessmentResults";
 import ProtectedRoute from "./components/ProtectedRoute";
 
 function App() {
@@ -23,11 +31,50 @@ function App() {
       <Route path="/register" element={<Register />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
 
+      {/* Guest assessment flow — no CodeArena account */}
+      <Route path="/assessments/join" element={<JoinAssessment />} />
+      <Route path="/assessments/join/:code" element={<JoinAssessment />} />
+      <Route path="/assessments/waiting" element={<WaitingRoom />} />
+      <Route path="/assessments/arena" element={<AssessmentArena />} />
+      <Route path="/assessments/results" element={<AssessmentResults />} />
+
       <Route
         path="/dashboard"
         element={
           <ProtectedRoute>
             <Dashboard />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/sandbox"
+        element={
+          <ProtectedRoute>
+            <Sandbox />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/assessments"
+        element={
+          <ProtectedRoute>
+            <Assessments />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/assessments/create"
+        element={
+          <ProtectedRoute>
+            <CreateAssessment />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/assessments/:id/host"
+        element={
+          <ProtectedRoute>
+            <HostDashboard />
           </ProtectedRoute>
         }
       />

@@ -88,11 +88,23 @@ App: `http://localhost:5173`
 | 6 | Editorial (explanation / algorithm / complexity / solution) |
 | 7 | Levels, badges, daily streaks |
 
+## Milestone 3 — Assessment Arena (implemented)
+
+Organization coding assessments for hiring, campus drives, and exams:
+
+- Split-screen Login / Register + redesigned landing (Login → `/login`, Get Started → `/register`)
+- Host: create assessment, invite emails (unique secret codes), live dashboard, export results
+- Guest: join without account, pre-assessment wizard, waiting room, personal timer, anti-cheat arena
+- Backend package `com.psdp.backend.assessment` + frontend routes under `/assessments/*`
+
+Details: [`docs/MILESTONE_3.md`](docs/MILESTONE_3.md)
+
 ## Known gaps / future work
 
 - Local Docker ProcessBuilder engine (spec alternative to Judge0)
 - Async submission queue
 - OpenAPI/Swagger + load tests
+- Webcam proctoring, AI plagiarism, PDF certificates (see M3 future list)
 
 See `docs/PROJECT_COMPLIANCE.md` for the full checklist.
 

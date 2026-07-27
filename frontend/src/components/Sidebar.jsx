@@ -8,6 +8,8 @@ import {
   FaUsers,
   FaClipboardList,
   FaSignOutAlt,
+  FaTerminal,
+  FaBuilding,
 } from "react-icons/fa";
 import "../styles/layout.css";
 
@@ -25,6 +27,7 @@ export default function Sidebar() {
       to={to}
       end={end}
       className={({ isActive }) => (isActive ? "active" : "")}
+      title={label}
     >
       {icon}
       <span>{label}</span>
@@ -32,38 +35,62 @@ export default function Sidebar() {
   );
 
   return (
-    <div className="sidebar">
+    <div className="sidebar" role="navigation" aria-label="Main navigation">
       <div className="logo">
         <h3>Navigate</h3>
-        <p>Admin & practice</p>
+        <p>Practice & hire</p>
       </div>
 
       <div className="menu">
         {role === "USER" && (
           <>
-            {renderLink("/dashboard", "Dashboard", <FaHome />, true)}
-            {renderLink("/problems", "Problems", <FaCode />, true)}
-            {renderLink("/submissions", "My Submissions", <FaPaperPlane />)}
-            {renderLink("/leaderboard", "Leaderboard", <FaTrophy />)}
-            {renderLink("/profile", "Profile", <FaUser />)}
+            <div className="nav-group">
+              {renderLink("/dashboard", "Dashboard", <FaHome />, true)}
+              {renderLink("/problems", "Problems", <FaCode />, true)}
+              {renderLink("/sandbox", "Compiler", <FaTerminal />)}
+            </div>
+            <div className="nav-group">
+              {renderLink("/assessments", "Assessments", <FaBuilding />)}
+              {renderLink("/submissions", "Submissions", <FaPaperPlane />)}
+              {renderLink("/leaderboard", "Leaderboard", <FaTrophy />)}
+            </div>
+            <div className="nav-group">
+              {renderLink("/profile", "Profile", <FaUser />)}
+            </div>
           </>
         )}
 
         {role === "ADMIN" && (
           <>
-            {renderLink("/admin", "Admin Dashboard", <FaHome />, true)}
-            {renderLink("/admin/problems", "Manage Problems", <FaCode />)}
-            {renderLink("/admin/users", "Manage Users", <FaUsers />)}
-            {renderLink("/admin/submissions", "Manage Submissions", <FaClipboardList />)}
-            {renderLink("/profile", "Profile", <FaUser />)}
+            <div className="nav-group">
+              {renderLink("/admin", "Admin", <FaHome />, true)}
+              {renderLink("/admin/problems", "Problems", <FaCode />)}
+              {renderLink("/admin/users", "Users", <FaUsers />)}
+              {renderLink("/admin/submissions", "Submissions", <FaClipboardList />)}
+            </div>
+            <div className="nav-group">
+              {renderLink("/assessments", "Assessments", <FaBuilding />)}
+              {renderLink("/sandbox", "Compiler", <FaTerminal />)}
+            </div>
+            <div className="nav-group">
+              {renderLink("/profile", "Profile", <FaUser />)}
+            </div>
           </>
         )}
 
         {!role && (
           <>
-            {renderLink("/dashboard", "Dashboard", <FaHome />)}
-            {renderLink("/problems", "Problems", <FaCode />)}
-            {renderLink("/login", "Login", <FaUser />)}
+            <div className="nav-group">
+              {renderLink("/dashboard", "Dashboard", <FaHome />)}
+              {renderLink("/problems", "Problems", <FaCode />)}
+              {renderLink("/sandbox", "Compiler", <FaTerminal />)}
+            </div>
+            <div className="nav-group">
+              {renderLink("/assessments", "Assessments", <FaBuilding />)}
+            </div>
+            <div className="nav-group">
+              {renderLink("/login", "Login", <FaUser />)}
+            </div>
           </>
         )}
       </div>

@@ -1,30 +1,41 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { FiEye, FiEyeOff } from "react-icons/fi";
 import api from "../../api/axios";
 import { notify } from "../../utils/notify";
-import Logo from "../Logo";
+import GoogleAuthButton from "./GoogleAuthButton";
 
-/**
- * @param {{ embedded?: boolean, onSwitchRegister?: () => void, onClose?: () => void }} props
- */
-export default function LoginForm({
-  embedded = false,
-  onSwitchRegister,
-  onClose,
-}) {
+export default function LoginForm() {
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [emailError, setEmailError] = useState("");
+  const [passwordError, setPasswordError] = useState("");
+
+  const validateEmail = (value) => {
+    if (!value) return "Email is required";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return "Enter a valid email";
+    return "";
+  };
+
+  const validatePassword = (value) => {
+    if (!value) return "Password is required";
+    return "";
+  };
 
   const login = async (e) => {
     e.preventDefault();
+    const eErr = validateEmail(email);
+    const pErr = validatePassword(password);
+    setEmailError(eErr);
+    setPasswordError(pErr);
+    if (eErr || pErr) return;
+
     try {
       setLoading(true);
-      const response = await api.post("/auth/login", {
-        email,
-        password,
-      });
+      const response = await api.post("/auth/login", { email, password });
 
       localStorage.setItem("token", response.data.token);
       localStorage.setItem("role", response.data.role);
@@ -49,82 +60,95 @@ export default function LoginForm({
     }
   };
 
+  const handleEmailBlur = () => setEmailError(validateEmail(email));
+  const handlePasswordBlur = () => setPasswordError(validatePassword(password));
+
   return (
-    <form onSubmit={login} className={`auth-card ${embedded ? "embedded" : ""}`}>
+    <>
       <div className="auth-brand">
-        {!embedded && <Logo size={56} showWordmark wordmarkSize="lg" stacked />}
-        {embedded && (
-          <div className="auth-panel-head">
-            <h2 className="auth-title mb-0">Welcome back</h2>
-            {onClose && (
-              <button
-                type="button"
-                className="auth-close-btn"
-                onClick={onClose}
-                aria-label="Close"
-              >
-                ×
-              </button>
-            )}
+        <h1 className="auth-title">Welcome back</h1>
+        <p className="auth-sub">Sign in to continue your coding journey</p>
+      </div>
+
+      <GoogleAuthButton mode="login" />
+
+      <div className="auth-divider">
+        <span>or</span>
+      </div>
+
+      <form onSubmit={login} noValidate>
+        <div className="auth-field">
+          <div className="input-wrapper">
+            <input
+              id="login-email"
+              type="email"
+              className={`auth-input ${emailError ? "error" : ""} ${email ? "filled" : ""}`}
+              placeholder=" "
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (emailError) setEmailError("");
+              }}
+              onBlur={handleEmailBlur}
+              required
+              autoComplete="email"
+            />
+            <label htmlFor="login-email">Email address</label>
+            {emailError && <span className="input-error">{emailError}</span>}
           </div>
-        )}
-        <p>{embedded ? "Sign in to continue practicing" : "Sign in to continue practicing"}</p>
-      </div>
+        </div>
 
-      {!embedded && <h2 className="auth-title">Login</h2>}
+        <div className="auth-field">
+          <div className="auth-input-group input-wrapper">
+            <input
+              id="login-password"
+              type={showPassword ? "text" : "password"}
+              className={`auth-input ${passwordError ? "error" : ""} ${password ? "filled" : ""}`}
+              placeholder=" "
+              value={password}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                if (passwordError) setPasswordError("");
+              }}
+              onBlur={handlePasswordBlur}
+              required
+              autoComplete="current-password"
+            />
+            <label htmlFor="login-password">Password</label>
+            <button
+              type="button"
+              className="auth-toggle-pw"
+              onClick={() => setShowPassword(!showPassword)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+            >
+              {showPassword ? <FiEyeOff size={18} aria-hidden /> : <FiEye size={18} aria-hidden />}
+            </button>
+          </div>
+          <div className="auth-field-meta">
+            {passwordError ? (
+              <span className="auth-field-hint is-error">{passwordError}</span>
+            ) : (
+              <span />
+            )}
+            <Link to="/forgot-password" className="auth-forgot-link">
+              Forgot password?
+            </Link>
+          </div>
+        </div>
 
-      <div className="mb-3">
-        <label className="form-label">Email</label>
-        <input
-          type="email"
-          className="form-control"
-          placeholder="you@email.com"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-          autoComplete="email"
-        />
-      </div>
+        <button
+          type="submit"
+          className={`auth-submit ${loading ? "loading" : ""}`}
+          disabled={loading}
+        >
+          <span>{loading ? "Signing in…" : "Sign In"}</span>
+          {loading && <span className="spinner" aria-hidden="true" />}
+        </button>
+      </form>
 
-      <div className="mb-3">
-        <label className="form-label">Password</label>
-        <input
-          type="password"
-          className="form-control"
-          placeholder="••••••••"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-          autoComplete="current-password"
-        />
-      </div>
-
-      <div className="text-end mt-2 mb-3">
-        <Link to="/forgot-password" className="btn-link">
-          Forgot Password?
-        </Link>
-      </div>
-
-      <button type="submit" className="btn btn-primary w-100" disabled={loading}>
-        {loading ? "Signing in…" : "Login"}
-      </button>
-
-      <p className="text-center mt-4" style={{ color: "var(--text)" }}>
-        New User?{" "}
-        {onSwitchRegister ? (
-          <button
-            type="button"
-            className="btn-link fw-bold p-0 border-0 bg-transparent"
-            onClick={onSwitchRegister}
-          >
-            Register
-          </button>
-        ) : (
-          <Link to="/register" className="fw-bold">
-            Register
-          </Link>
-        )}
+      <p className="auth-footer-link">
+        Don&apos;t have an account? <Link to="/register">Create account</Link>
       </p>
-    </form>
+    </>
   );
 }

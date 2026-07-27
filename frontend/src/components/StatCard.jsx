@@ -1,16 +1,25 @@
 import "./DashboardCard.css";
 
+const ACCENT_MAP = {
+  primary: "card-accent-primary",
+  success: "card-accent-success",
+  warning: "card-accent-warning",
+  info: "card-accent-info",
+  error: "card-accent-error",
+};
+
 export default function StatCard({
   title,
   value,
-  color = "#5b6cfa",
+  color = "primary",
   onClick,
 }) {
+  const accentClass = ACCENT_MAP[color] || ACCENT_MAP.primary;
   return (
     <div
-      className="neu-stat-card"
+      className={`neu-stat-card ${accentClass}`}
       onClick={onClick}
-      style={{ "--card-accent": color, cursor: onClick ? "pointer" : "default" }}
+      style={{ cursor: onClick ? "pointer" : "default" }}
     >
       <div className="accent-line" />
       <h6>{title}</h6>

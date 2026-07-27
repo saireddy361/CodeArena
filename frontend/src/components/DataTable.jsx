@@ -5,7 +5,7 @@ export default function DataTable({
 }) {
   return (
     <div
-      className="section-card"
+      className="section-card table-wrap"
       style={{
         overflow: "hidden",
         padding: 0,
@@ -15,7 +15,8 @@ export default function DataTable({
         style={{
           maxHeight,
           overflowY: "auto",
-          padding: "8px 12px 16px",
+          padding: 0,
+          background: "var(--surface)",
         }}
       >
         <table className="table table-hover align-middle mb-0">

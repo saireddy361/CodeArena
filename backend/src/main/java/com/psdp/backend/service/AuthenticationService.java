@@ -27,18 +27,27 @@ public class AuthenticationService {
     private UserRepository userRepository;
 
     public LoginResponse login(LoginRequest request) {
-        UserDetails user = userDetailsService.loadUserByUsername(request.getEmail());
-        // Never log passwords or password hashes
+        String email = request.getEmail() != null
+                ? request.getEmail().trim().toLowerCase()
+                : null;
+        User loggedInUser = userRepository.findByEmailIgnoreCase(email != null ? email : "")
+                .orElseThrow(() -> new RuntimeException("Invalid Credentials"));
+
+        // Google-only accounts must use Continue with Google (no known password)
+        if ("GOOGLE".equalsIgnoreCase(loggedInUser.getAuthProvider())) {
+            throw new RuntimeException(
+                    "This account uses Google Sign-In. Please continue with Google.");
+        }
+
+        UserDetails user = userDetailsService.loadUserByUsername(loggedInUser.getEmail());
         authenticationManager.authenticate(
-            new UsernamePasswordAuthenticationToken(
-                request.getEmail(),
-                request.getPassword()));
+                new UsernamePasswordAuthenticationToken(
+                        loggedInUser.getEmail(),
+                        request.getPassword()));
         String token = jwtService.generateToken(user);
-        User loggedInUser = userRepository.findByEmail(request.getEmail())
-                .orElseThrow(() -> new RuntimeException("User not found"));
         return new LoginResponse(
                 token,
                 loggedInUser.getRole().name(),
                 loggedInUser.getFullName());
-        }
+    }
 }

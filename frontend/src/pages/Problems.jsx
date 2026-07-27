@@ -67,9 +67,9 @@ function Problems() {
   }, [problems, search, difficulty, topic, status]);
 
   const difficultyClass = (d) => {
-    if (d === "EASY") return "badge bg-success";
-    if (d === "MEDIUM") return "badge bg-warning text-dark";
-    return "badge bg-danger";
+    if (d === "EASY") return "badge badge-easy";
+    if (d === "MEDIUM") return "badge badge-medium";
+    return "badge badge-hard";
   };
 
   return (
@@ -146,7 +146,7 @@ function Problems() {
                         </span>
                       </td>
                       <td>
-                        <span className="badge bg-info text-dark">
+                        <span className="badge badge-info">
                           {problem.points ?? "—"} XP
                         </span>
                       </td>
@@ -155,7 +155,7 @@ function Problems() {
                           problem.topics.split(",").map((t) => (
                             <span
                               key={t}
-                              className="badge bg-secondary"
+                              className="badge badge-muted"
                               style={{ marginRight: 4 }}
                             >
                               {t.trim()}
@@ -172,9 +172,9 @@ function Problems() {
                       </td>
                       <td>
                         {problem.solved ? (
-                          <span className="badge bg-success">Solved</span>
+                          <span className="badge badge-success">Solved</span>
                         ) : (
-                          <span className="badge bg-secondary">Todo</span>
+                          <span className="badge badge-muted">Todo</span>
                         )}
                       </td>
                       <td>

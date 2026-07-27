@@ -1,4 +1,4 @@
-/* Reset + base */
+/* Reset + base — CodeArena */
 *,
 *::before,
 *::after {
@@ -16,14 +16,20 @@ body,
 
 html {
   scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
-  font-family: var(--font, "Inter", "Segoe UI", system-ui, sans-serif);
-  background: var(--bg, #f7f8fa);
-  color: var(--heading, #0f172a);
+  font-family: var(--font-sans, "Inter", "Plus Jakarta Sans", system-ui, sans-serif);
+  background: var(--bg-primary, #f8fafc);
+  color: var(--text-primary, #0f172a);
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  line-height: 1.5;
+  font-size: 16px;
 }
 
 a {
@@ -31,37 +37,134 @@ a {
   color: inherit;
 }
 
-button {
+button,
+input,
+select,
+textarea {
   font-family: inherit;
 }
 
-pre {
+img,
+svg {
+  max-width: 100%;
+  display: block;
+}
+
+pre,
+code {
   margin: 0;
-  font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+  font-family: var(--font-mono, "JetBrains Mono", ui-monospace, monospace);
+}
+
+pre {
   white-space: pre-wrap;
   word-break: break-word;
 }
 
-::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+/* Prevent layout shift from focus outlines */
+:focus:not(:focus-visible) {
+  outline: none;
 }
 
-::-webkit-scrollbar-track {
-  background: transparent;
+/* Modal / dialog base */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: var(--overlay);
+  z-index: var(--z-modal-backdrop);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  animation: fade-in 150ms ease-out;
 }
 
-::-webkit-scrollbar-thumb {
-  background: var(--border-strong, #d1d5db);
-  border-radius: 999px;
-  border: 2px solid var(--bg, #f7f8fa);
+.modal-panel {
+  background: var(--surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-dialog);
+  box-shadow: var(--shadow-xl);
+  max-width: 520px;
+  width: 100%;
+  max-height: min(90vh, 720px);
+  overflow: auto;
+  animation: scale-in 200ms ease-out;
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background: var(--muted, #6b7280);
+/* Filter / search bars consistency */
+.filter-bar,
+.search-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
 }
 
-::selection {
-  background: var(--primary-tint, rgba(91, 108, 250, 0.2));
-  color: var(--heading, #0f172a);
+.filter-bar select,
+.search-bar input,
+.filter-bar input {
+  height: 40px;
+  border-radius: var(--radius-input);
+  border: 1px solid var(--border-default);
+  background: var(--surface);
+  color: var(--text-primary);
+  padding: 0 var(--space-3);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast);
+  cursor: pointer;
+}
+
+.filter-bar select:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-hover);
+}
+
+.filter-bar select:focus,
+.search-bar input:focus,
+.filter-bar input:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: var(--ring);
+}
+
+/* Pagination consistency */
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin-top: var(--space-6);
+}
+
+.pagination button {
+  min-width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--border-default);
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-weight: 600;
+  font-size: var(--text-sm);
+  cursor: pointer;
+  transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.pagination button:hover:not(:disabled) {
+  background: var(--surface-hover);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.pagination button.active,
+.pagination button[aria-current="page"] {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #fff;
+}
+
+.pagination button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }

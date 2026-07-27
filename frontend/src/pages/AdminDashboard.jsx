@@ -35,17 +35,15 @@ export default function AdminDashboard() {
         <p className="page-subtitle">Overview of platform activity.</p>
 
         <div className="stat-grid">
-          <StatCard title="Users" value={stats.users} color="#5b6cfa" />
-          <StatCard title="Problems" value={stats.problems} color="#2fbf71" />
-          <StatCard title="Submissions" value={stats.submissions} color="#e8a838" />
-          <StatCard title="Accepted" value={stats.accepted} color="#3db8e8" />
-          <StatCard title="Rejected" value={stats.rejected} color="#e85d5d" />
-          <StatCard title="Pending" value={stats.pending} color="#8a93a6" />
+          <StatCard title="Users" value={stats.users} color="primary" />
+          <StatCard title="Problems" value={stats.problems} color="success" />
+          <StatCard title="Submissions" value={stats.submissions} color="warning" />
+          <StatCard title="Accepted" value={stats.accepted} color="info" />
+          <StatCard title="Rejected" value={stats.rejected} color="error" />
+          <StatCard title="Pending" value={stats.pending} color="primary" />
         </div>
 
-        <hr className="my-5" />
-
-        <div className="d-flex gap-3" style={{ flexWrap: "wrap" }}>
+        <div className="d-flex gap-3" style={{ flexWrap: "wrap", marginTop: "2rem" }}>
           <button
             className="btn btn-primary"
             onClick={() => navigate("/admin/problems")}
@@ -63,6 +61,12 @@ export default function AdminDashboard() {
             onClick={() => navigate("/admin/submissions")}
           >
             Manage Submissions
+          </button>
+          <button
+            className="btn btn-outline-secondary"
+            onClick={() => navigate("/assessments")}
+          >
+            Assessment Arena
           </button>
         </div>
       </div>

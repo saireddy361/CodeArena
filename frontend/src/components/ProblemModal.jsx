@@ -164,8 +164,15 @@ export default function ProblemModal({ show, onClose, onSave, initialData }) {
           <div>
             <p className="pm-kicker">{initialData ? "Edit" : "Create"}</p>
             <h2 id="pm-title">
-              {initialData ? "Edit problem" : "Add problem"}
+              {initialData
+                ? "Edit problem"
+                : "Add problem"}
             </h2>
+            {!initialData && (
+              <p className="pm-section-note" style={{ margin: "6px 0 0" }}>
+                Same builder as admin: statement, starters, hints, editorial, sample &amp; hidden tests.
+              </p>
+            )}
           </div>
           <button
             type="button"

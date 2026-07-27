@@ -51,6 +51,31 @@ npm run dev
 | `MAIL_HOST` | `spring.mail.host` | Default `smtp.gmail.com` |
 | `PORT` | `server.port` | HTTP port |
 | `SPRING_PROFILES_ACTIVE` | — | Use `prod` on cloud (skip local file) |
+| `GOOGLE_CLIENT_ID` | `app.google.client-id` | Google OAuth **Web** Client ID |
+
+## Google Sign-In setup
+
+1. Open [Google Cloud Console](https://console.cloud.google.com/) → APIs & Services → Credentials.
+2. Create **OAuth client ID** → Application type **Web application**.
+3. Authorized JavaScript origins (examples):
+   - `http://localhost:5173`
+   - `http://localhost:4173`
+   - your production frontend origin (e.g. `https://your-app.vercel.app`)
+4. Authorized redirect URIs can be the same origins (GIS ID token flow mainly needs origins).
+5. Copy the **Client ID** (ends with `.apps.googleusercontent.com`).
+6. Backend (`application-local.properties` or env):
+
+```properties
+app.google.client-id=YOUR_ID.apps.googleusercontent.com
+```
+
+7. Frontend (`frontend/.env` or `.env.local`):
+
+```env
+VITE_GOOGLE_CLIENT_ID=YOUR_ID.apps.googleusercontent.com
+```
+
+Use the **same** Client ID on both sides. Restart backend and Vite after changing.
 
 ## Deploy (Render / Railway / etc.)
 

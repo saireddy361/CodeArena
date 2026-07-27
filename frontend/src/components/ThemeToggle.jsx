@@ -1,4 +1,4 @@
-import { FaMoon, FaSun } from "react-icons/fa";
+import { FaSun, FaMoon } from "react-icons/fa";
 import { useTheme } from "../context/ThemeContext";
 
 export default function ThemeToggle({ className = "" }) {
@@ -12,7 +12,11 @@ export default function ThemeToggle({ className = "" }) {
       aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
       title={isDark ? "Light mode" : "Dark mode"}
     >
-      {isDark ? <FaSun /> : <FaMoon />}
+      {isDark ? (
+        <FaSun size={18} />
+      ) : (
+        <FaMoon size={18} />
+      )}
     </button>
   );
 }

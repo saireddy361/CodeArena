@@ -1,0 +1,173 @@
+import { useCallback, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  guestAssessments,
+  getAssessmentSession,
+  setAssessmentSession,
+} from "../../api/assessmentApi";
+import { notify } from "../../utils/notify";
+import "../../styles/assessment.css";
+
+function fmt(iso) {
+  if (!iso) return "—";
+  try {
+    return new Date(iso).toLocaleString();
+  } catch {
+    return iso;
+  }
+}
+
+export default function WaitingRoom() {
+  const navigate = useNavigate();
+  const [session, setSession] = useState(null);
+  const [now, setNow] = useState(new Date());
+  const [starting, setStarting] = useState(false);
+
+  const refresh = useCallback(async () => {
+    const token = getAssessmentSession();
+    if (!token) {
+      navigate("/assessments/join", { replace: true });
+      return;
+    }
+    const res = await guestAssessments.restore(token);
+    const s = res.data?.data;
+    setSession(s);
+    if (s?.sessionToken) setAssessmentSession(s.sessionToken);
+    if (s?.status === "IN_PROGRESS") {
+      navigate("/assessments/arena", { replace: true });
+    }
+    if (
+      s?.status === "SUBMITTED" ||
+      s?.status === "DISQUALIFIED" ||
+      s?.finished
+    ) {
+      navigate("/assessments/results", { replace: true });
+    }
+  }, [navigate]);
+
+  useEffect(() => {
+    refresh().catch((e) => {
+      notify.error(e.response?.data?.message || "Session expired");
+      setAssessmentSession(null);
+      navigate("/assessments/join", { replace: true });
+    });
+    const t = setInterval(() => {
+      setNow(new Date());
+      refresh().catch(() => {});
+    }, 5000);
+    return () => clearInterval(t);
+  }, [refresh, navigate]);
+
+  const a = session?.assessment;
+  const windowOpen =
+    a?.windowStart &&
+    a?.windowEnd &&
+    now >= new Date(a.windowStart) &&
+    now <= new Date(a.windowEnd);
+
+  const canStart =
+    windowOpen &&
+    session &&
+    !session.finished &&
+    session.status !== "DISQUALIFIED" &&
+    session.status !== "SUBMITTED";
+
+  const start = async () => {
+    try {
+      setStarting(true);
+      const res = await guestAssessments.start();
+      const s = res.data?.data;
+      if (s?.sessionToken) setAssessmentSession(s.sessionToken);
+      notify.success("Assessment started — personal timer running");
+      navigate("/assessments/arena", { replace: true });
+    } catch (e) {
+      notify.error(e.response?.data?.message || "Cannot start yet");
+    } finally {
+      setStarting(false);
+    }
+  };
+
+  if (!session) {
+    return (
+      <div className="asmt-waiting">
+        <div className="asmt-waiting-card">
+          <p>Loading waiting room…</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="asmt-waiting">
+      <div className="asmt-waiting-card">
+        {a?.organizationLogo ? (
+          <img
+            className="asmt-waiting-logo"
+            src={a.organizationLogo}
+            alt={a.organizationName}
+          />
+        ) : (
+          <div
+            className="asmt-waiting-logo"
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              fontWeight: 800,
+              color: a?.primaryColor || "#4f46e5",
+            }}
+          >
+            {(a?.organizationName || "CA").slice(0, 2).toUpperCase()}
+          </div>
+        )}
+        <h1>{a?.name}</h1>
+        <p className="asmt-waiting-meta">
+          {a?.organizationName}
+          <br />
+          Candidate: <strong>{session.fullName}</strong>
+          <br />
+          <span className="asmt-brand-line">
+            {a?.brandingLine ||
+              `Powered by CodeArena · In association with ${a?.organizationName}`}
+          </span>
+        </p>
+
+        <div className="asmt-waiting-status">Waiting for Assessment</div>
+
+        <div className="asmt-waiting-times">
+          <div>
+            <span>Current time</span>
+            <strong>{now.toLocaleString()}</strong>
+          </div>
+          <div>
+            <span>Window start</span>
+            <strong>{fmt(a?.windowStart)}</strong>
+          </div>
+          <div>
+            <span>Window end</span>
+            <strong>{fmt(a?.windowEnd)}</strong>
+          </div>
+          <div>
+            <span>Your duration</span>
+            <strong>{a?.durationMinutes} minutes (personal)</strong>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          className="btn btn-primary btn-lg w-100"
+          disabled={!canStart || starting}
+          onClick={start}
+        >
+          {starting
+            ? "Starting…"
+            : canStart
+              ? "Start Assessment"
+              : windowOpen
+                ? "Not ready"
+                : "Waiting for window"}
+        </button>
+      </div>
+    </div>
+  );
+}
