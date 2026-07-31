@@ -64,7 +64,7 @@ export default function Submissions() {
       <div className="page-shell page-shell-fixed">
         <Sidebar />
         <div className="page-content problems-page submissions-page">
-          <div className="problems-page-header">
+          <div className="problems-page-header page-header">
             <h1 className="page-title">My Submissions</h1>
             <p className="page-subtitle">
               History of your runs and verdicts — latest first.

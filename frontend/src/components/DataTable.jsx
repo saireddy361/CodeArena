@@ -4,30 +4,10 @@ export default function DataTable({
   maxHeight = "65vh",
 }) {
   return (
-    <div
-      className="section-card table-wrap"
-      style={{
-        overflow: "hidden",
-        padding: 0,
-      }}
-    >
-      <div
-        style={{
-          maxHeight,
-          overflowY: "auto",
-          padding: 0,
-          background: "var(--surface)",
-        }}
-      >
+    <div className="data-table-shell section-card table-wrap">
+      <div className="data-table-scroll" style={{ maxHeight }}>
         <table className="table table-hover align-middle mb-0">
-          <thead
-            style={{
-              position: "sticky",
-              top: 0,
-              zIndex: 10,
-              background: "var(--surface-2)",
-            }}
-          >
+          <thead>
             <tr>
               {columns.map((column) => (
                 <th key={column}>{column}</th>

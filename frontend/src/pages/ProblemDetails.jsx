@@ -42,13 +42,14 @@ const monacoLanguage = {
 
 const SPLIT_H_KEY = "codearena-problem-left-pct";
 const SPLIT_V_KEY = "codearena-problem-bottom-px";
-/** Defaults as first designed — only override when user drags a splitter */
+const SPLIT_COLLAPSED_KEY = "codearena-problem-bottom-collapsed";
 const LEFT_DEFAULT_PCT = 42;
 const LEFT_MIN_PCT = 22;
 const LEFT_MAX_PCT = 70;
-const BOTTOM_DEFAULT_PX = 270;
-const BOTTOM_MIN_PX = 160;
-const BOTTOM_MAX_PX = 520;
+const BOTTOM_DEFAULT_PX = 220;
+const BOTTOM_MIN_PX = 140;
+const BOTTOM_MAX_PX = 480;
+const BOTTOM_COLLAPSED_PX = 0;
 
 function readUserSplit(key, fallback, min, max) {
   try {
@@ -79,17 +80,24 @@ export default function ProblemDetails() {
   const [activeTab, setActiveTab] = useState("description");
   const [showResult, setShowResult] = useState(false);
   const [judgeResult, setJudgeResult] = useState(null);
+  const [loadError, setLoadError] = useState(null);
   const [unlockingHint, setUnlockingHint] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [showSubmitConfirm, setShowSubmitConfirm] = useState(false);
-  /** Left panel width as % — default 42%; only changes when user drags */
+  const [showTestDetails, setShowTestDetails] = useState(false);
   const [leftPct, setLeftPct] = useState(() =>
     readUserSplit(SPLIT_H_KEY, LEFT_DEFAULT_PCT, LEFT_MIN_PCT, LEFT_MAX_PCT)
   );
-  /** Bottom tests panel height — default 270px; only changes when user drags */
   const [bottomPx, setBottomPx] = useState(() =>
     readUserSplit(SPLIT_V_KEY, BOTTOM_DEFAULT_PX, BOTTOM_MIN_PX, BOTTOM_MAX_PX)
   );
+  const [bottomCollapsed, setBottomCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem(SPLIT_COLLAPSED_KEY) === "true";
+    } catch {
+      return false;
+    }
+  });
   const [isHResizing, setIsHResizing] = useState(false);
   const [isVResizing, setIsVResizing] = useState(false);
 
@@ -102,7 +110,6 @@ export default function ProblemDetails() {
   const hDragRef = useRef(false);
   const vDragRef = useRef(false);
 
-  // Keep latest values for keyboard shortcuts / Monaco commands
   const stateRef = useRef({});
   stateRef.current = {
     language,
@@ -117,8 +124,10 @@ export default function ProblemDetails() {
 
   const loadProblem = useCallback(async (opts = { resetCode: false }) => {
     try {
+      setLoadError(null);
       const res = await api.get(`/problems/${id}`);
       const p = res.data.data;
+      if (!p) { setLoadError("Problem not found"); return; }
       setProblem(p);
 
       const nextTemplates = { ...DEFAULT_TEMPLATES };
@@ -139,11 +148,13 @@ export default function ProblemDetails() {
       }
     } catch (err) {
       console.log(err);
+      const msg = err.response?.data?.message || err.message || "Failed to load problem";
+      setLoadError(msg);
+      notify.error(msg);
     }
   }, [id]);
 
   const scrollToResults = useCallback(() => {
-    // Scroll to test cases without changing panel size (size only changes via user drag)
     requestAnimationFrame(() => {
       bottomPanelRef.current?.scrollIntoView({
         behavior: "smooth",
@@ -213,6 +224,12 @@ export default function ProblemDetails() {
     setShowSubmitConfirm(true);
   }, []);
 
+  const dismissResult = useCallback(() => {
+    setJudgeResult(null);
+    setShowTestDetails(false);
+    setBottomTab("tests");
+  }, []);
+
   const submitSolution = useCallback(async () => {
     const { problem: p, language: lang, code: src } = stateRef.current;
     if (!p || submittingRef.current) return;
@@ -227,7 +244,11 @@ export default function ProblemDetails() {
       });
       const data = response.data.data;
       setJudgeResult(data);
-      setShowResult(true);
+      setShowResult(false);
+      setShowTestDetails(false);
+      setBottomCollapsed(false);
+      setBottomTab("submission");
+      requestAnimationFrame(() => layoutEditor());
 
       if (data?.firstSolve && data?.xpAwarded > 0) {
         notify.success(`+${data.xpAwarded} XP! Total: ${data.totalScore} XP`);
@@ -254,22 +275,39 @@ export default function ProblemDetails() {
     });
   };
 
+  const layoutEditor = useCallback(() => {
+    requestAnimationFrame(() => {
+      editorRef.current?.layout?.();
+    });
+  }, []);
+
+  const toggleBottomPanel = useCallback(() => {
+    setBottomCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(SPLIT_COLLAPSED_KEY, String(next));
+      } catch {}
+      return next;
+    });
+    requestAnimationFrame(() => layoutEditor());
+  }, [layoutEditor]);
+
   useEffect(() => {
     loadProblem({ resetCode: true });
   }, [loadProblem]);
 
-  // Global keyboard shortcuts: Ctrl/Cmd+Enter = Run, Ctrl/Cmd+Shift+Enter = Submit
   useEffect(() => {
     const onKeyDown = (e) => {
       const isMod = e.ctrlKey || e.metaKey;
+      if (isMod && e.key === "`") {
+        e.preventDefault();
+        toggleBottomPanel();
+        return;
+      }
       if (!isMod || e.key !== "Enter") return;
-
-      // Don't steal Enter from modal text fields (except Monaco, which we handle)
       const tag = e.target?.tagName?.toLowerCase();
       if (tag === "textarea" && !e.target.closest(".monaco-editor")) {
-        // allow shortcuts in custom input textarea too
       }
-
       e.preventDefault();
       e.stopPropagation();
       if (e.shiftKey) {
@@ -280,11 +318,10 @@ export default function ProblemDetails() {
     };
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [runCode, requestSubmit]);
+  }, [runCode, requestSubmit, toggleBottomPanel]);
 
   const handleEditorMount = (editor, monaco) => {
     editorRef.current = editor;
-    // Also bind inside Monaco so they work while typing in the editor
     editor.addCommand(
       monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter,
       () => runCode()
@@ -293,18 +330,9 @@ export default function ProblemDetails() {
       monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.Enter,
       () => requestSubmit()
     );
-    // Ensure editor can receive scroll / focus
     editor.layout();
   };
 
-  const layoutEditor = useCallback(() => {
-    // Defer so DOM has applied new sizes
-    requestAnimationFrame(() => {
-      editorRef.current?.layout?.();
-    });
-  }, []);
-
-  // ---- Horizontal splitter (left description | right editor) ----
   const onHSplitterDown = (e) => {
     e.preventDefault();
     hDragRef.current = true;
@@ -326,7 +354,6 @@ export default function ProblemDetails() {
     if (!hDragRef.current) return;
     hDragRef.current = false;
     setIsHResizing(false);
-    // Save only after user finishes dragging
     if (bodyRef.current) {
       const rect = bodyRef.current.getBoundingClientRect();
       let pct = ((e.clientX - rect.left) / rect.width) * 100;
@@ -334,14 +361,11 @@ export default function ProblemDetails() {
       setLeftPct(pct);
       try {
         localStorage.setItem(SPLIT_H_KEY, String(pct));
-      } catch {
-        /* ignore */
-      }
+      } catch {}
     }
     layoutEditor();
   };
 
-  // ---- Vertical splitter (editor | bottom tests) ----
   const onVSplitterDown = (e) => {
     e.preventDefault();
     vDragRef.current = true;
@@ -353,10 +377,8 @@ export default function ProblemDetails() {
     if (!vDragRef.current || !rightRef.current) return;
     const rect = rightRef.current.getBoundingClientRect();
     if (rect.height <= 0) return;
-    // Distance from bottom of right panel to pointer
     let h = rect.bottom - e.clientY;
     h = Math.min(BOTTOM_MAX_PX, Math.max(BOTTOM_MIN_PX, h));
-    // Don't let bottom eat the whole right panel
     const maxByParent = Math.max(BOTTOM_MIN_PX, rect.height - 160);
     h = Math.min(h, maxByParent);
     setBottomPx(h);
@@ -375,9 +397,7 @@ export default function ProblemDetails() {
       h = Math.min(h, maxByParent);
       try {
         localStorage.setItem(SPLIT_V_KEY, String(h));
-      } catch {
-        /* ignore */
-      }
+      } catch {}
     }
     layoutEditor();
   };
@@ -393,8 +413,6 @@ export default function ProblemDetails() {
       document.body.style.userSelect = prevUserSelect;
     };
   }, [isHResizing, isVResizing]);
-
-  // Only persist split sizes after the user finishes dragging (not on every render / auto change)
 
   const unlockHint = async () => {
     try {
@@ -415,13 +433,33 @@ export default function ProblemDetails() {
     }
   };
 
-  if (!problem)
+  if (!problem && !loadError)
     return (
       <div
         className="d-flex justify-content-center align-items-center"
         style={{ height: "100vh", background: "var(--neu-bg)" }}
       >
         <div className="spinner-border text-primary" role="status"></div>
+      </div>
+    );
+
+  if (loadError)
+    return (
+      <div
+        className="d-flex justify-content-center align-items-center"
+        style={{ height: "100vh", background: "var(--neu-bg)", flexDirection: "column", gap: 16 }}
+      >
+        <div style={{ fontSize: "2.5rem" }}>⚠️</div>
+        <h3 style={{ color: "var(--heading)", margin: 0 }}>Unable to load problem</h3>
+        <p style={{ color: "var(--text-muted)", maxWidth: 400, textAlign: "center" }}>{loadError}</p>
+        <div className="d-flex gap-2">
+          <button className="btn btn-primary" onClick={() => { setLoadError(null); loadProblem({ resetCode: true }); }}>
+            Retry
+          </button>
+          <button className="btn btn-outline-secondary" onClick={() => navigate("/problems")}>
+            Back to problems
+          </button>
+        </div>
       </div>
     );
 
@@ -440,6 +478,8 @@ export default function ProblemDetails() {
   if (hintsUnlocked >= 1 && problem.hint1) unlockedHints.push({ n: 1, text: problem.hint1 });
   if (hintsUnlocked >= 2 && problem.hint2) unlockedHints.push({ n: 2, text: problem.hint2 });
   if (hintsUnlocked >= 3 && problem.hint3) unlockedHints.push({ n: 3, text: problem.hint3 });
+
+  const effectiveBottomPx = bottomCollapsed ? BOTTOM_COLLAPSED_PX : bottomPx;
 
   return (
     <div className="problem-workspace">
@@ -590,7 +630,6 @@ export default function ProblemDetails() {
           </div>
         </div>
 
-        {/* Drag to resize left (description) ↔ right (editor) */}
         <div
           className="problem-splitter-h"
           role="separator"
@@ -606,9 +645,7 @@ export default function ProblemDetails() {
             setLeftPct(LEFT_DEFAULT_PCT);
             try {
               localStorage.setItem(SPLIT_H_KEY, String(LEFT_DEFAULT_PCT));
-            } catch {
-              /* ignore */
-            }
+            } catch {}
             layoutEditor();
           }}
           onKeyDown={(e) => {
@@ -618,9 +655,7 @@ export default function ProblemDetails() {
                 const next = Math.max(LEFT_MIN_PCT, p - 2);
                 try {
                   localStorage.setItem(SPLIT_H_KEY, String(next));
-                } catch {
-                  /* ignore */
-                }
+                } catch {}
                 return next;
               });
               layoutEditor();
@@ -630,9 +665,7 @@ export default function ProblemDetails() {
                 const next = Math.min(LEFT_MAX_PCT, p + 2);
                 try {
                   localStorage.setItem(SPLIT_H_KEY, String(next));
-                } catch {
-                  /* ignore */
-                }
+                } catch {}
                 return next;
               });
               layoutEditor();
@@ -661,6 +694,33 @@ export default function ProblemDetails() {
             </select>
             <button className="btn btn-sm" type="button" onClick={resetCode}>
               Reset Code
+            </button>
+            <button
+              className="btn btn-sm btn-outline-secondary"
+              type="button"
+              onClick={toggleBottomPanel}
+              title={bottomCollapsed ? "Show panel (Ctrl+`)" : "Hide panel (Ctrl+`)"}
+              style={{ marginLeft: "auto" }}
+            >
+              {bottomCollapsed ? "⊡" : "▃"}
+            </button>
+            <button
+              type="button"
+              className={`btn ${running ? "btn-outline-secondary" : "btn-primary"} btn-sm`}
+              onClick={runCode}
+              disabled={running || submitting}
+              style={{ minWidth: 90 }}
+            >
+              {running ? "Running…" : "▶ Run"}
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm btn-success"
+              onClick={requestSubmit}
+              disabled={running || submitting}
+              style={{ minWidth: 90 }}
+            >
+              {submitting ? "Submitting…" : "✓ Submit"}
             </button>
           </div>
 
@@ -714,7 +774,7 @@ export default function ProblemDetails() {
             {showCustomInput && (
               <textarea
                 className="form-control mt-2"
-                rows={4}
+                rows={3}
                 value={customInput}
                 onChange={(e) => setCustomInput(e.target.value)}
                 style={{
@@ -727,13 +787,12 @@ export default function ProblemDetails() {
             )}
           </div>
 
-          {/* Drag to resize editor ↔ test results */}
           <div
-            className="problem-splitter-v"
+            className={`problem-splitter-v ${bottomCollapsed ? "is-collapsed" : ""}`}
             role="separator"
             aria-orientation="horizontal"
             aria-label="Resize editor and test results"
-            aria-valuenow={bottomPx}
+            aria-valuenow={effectiveBottomPx}
             tabIndex={0}
             onPointerDown={onVSplitterDown}
             onPointerMove={onVSplitterMove}
@@ -743,37 +802,8 @@ export default function ProblemDetails() {
               setBottomPx(BOTTOM_DEFAULT_PX);
               try {
                 localStorage.setItem(SPLIT_V_KEY, String(BOTTOM_DEFAULT_PX));
-              } catch {
-                /* ignore */
-              }
+              } catch {}
               layoutEditor();
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "ArrowUp") {
-                e.preventDefault();
-                setBottomPx((h) => {
-                  const next = Math.min(BOTTOM_MAX_PX, h + 16);
-                  try {
-                    localStorage.setItem(SPLIT_V_KEY, String(next));
-                  } catch {
-                    /* ignore */
-                  }
-                  return next;
-                });
-                layoutEditor();
-              } else if (e.key === "ArrowDown") {
-                e.preventDefault();
-                setBottomPx((h) => {
-                  const next = Math.max(BOTTOM_MIN_PX, h - 16);
-                  try {
-                    localStorage.setItem(SPLIT_V_KEY, String(next));
-                  } catch {
-                    /* ignore */
-                  }
-                  return next;
-                });
-                layoutEditor();
-              }
             }}
           >
             <span className="problem-splitter-v-grip" />
@@ -781,30 +811,60 @@ export default function ProblemDetails() {
 
           <div
             ref={bottomPanelRef}
-            className="problem-bottom"
-            style={{ height: bottomPx, flex: `0 0 ${bottomPx}px` }}
+            className={`problem-bottom ${bottomCollapsed ? "is-collapsed" : ""}`}
+            style={{
+              height: effectiveBottomPx,
+              flex: `0 0 ${effectiveBottomPx}px`,
+            }}
           >
-            <div className="problem-tabs">
+            <div className="problem-tabs problem-bottom-tabs">
               <button
                 type="button"
                 className={`btn ${bottomTab === "tests" ? "active-tab" : ""}`}
-                onClick={() => setBottomTab("tests")}
+                onClick={() => { setBottomCollapsed(false); setBottomTab("tests"); }}
               >
                 Test Cases
+                {testResults.length > 0 && (
+                  <span className="tab-badge">
+                    {testResults.filter((t) => t.passed).length}/{testResults.length}
+                  </span>
+                )}
+              </button>
+              <button
+                type="button"
+                className={`btn ${bottomTab === "output" ? "active-tab" : ""}`}
+                onClick={() => { setBottomCollapsed(false); setBottomTab("output"); }}
+              >
+                Output
               </button>
               <button
                 type="button"
                 className={`btn ${bottomTab === "console" ? "active-tab" : ""}`}
-                onClick={() => setBottomTab("console")}
+                onClick={() => { setBottomCollapsed(false); setBottomTab("console"); }}
               >
                 Console
               </button>
               <button
                 type="button"
-                className={`btn ${bottomTab === "output" ? "active-tab" : ""}`}
-                onClick={() => setBottomTab("output")}
+                className={`btn ${bottomTab === "submission" ? "active-tab" : ""}`}
+                onClick={() => { setBottomCollapsed(false); setBottomTab("submission"); }}
+                disabled={!judgeResult}
               >
-                Output
+                Result
+                {judgeResult && (
+                  <span className={`tab-badge ${judgeResult.status === "ACCEPTED" ? "tab-badge-pass" : "tab-badge-fail"}`}>
+                    {judgeResult.status === "ACCEPTED" ? "PASS" : "FAIL"}
+                  </span>
+                )}
+              </button>
+              <div style={{ flex: 1 }} />
+              <button
+                type="button"
+                className="btn btn-sm btn-ghost problem-collapse-btn"
+                onClick={toggleBottomPanel}
+                title={bottomCollapsed ? "Show panel (Ctrl+`)" : "Hide panel (Ctrl+`)"}
+              >
+                {bottomCollapsed ? "▲" : "▼"}
               </button>
             </div>
 
@@ -834,39 +894,116 @@ export default function ProblemDetails() {
                   </div>
                 </div>
               )}
-              {bottomTab === "console" && (
-                <pre className="problem-panel-output">
-                  {running
-                    ? "Status: Running…"
-                    : "Status: Ready"}
-                  {"\n"}Language: {language}
-                  {"\n"}Press Run Code to execute.
-                </pre>
-              )}
               {bottomTab === "output" && (
                 <pre className="problem-panel-output">
                   {output || "No output yet."}
                 </pre>
               )}
-            </div>
-
-            <div className="problem-actions">
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={runCode}
-                disabled={running || submitting}
-              >
-                {running ? "Running…" : "▶ Run Code"}
-              </button>
-              <button
-                type="button"
-                className="btn btn-success"
-                onClick={requestSubmit}
-                disabled={running || submitting}
-              >
-                {submitting ? "Submitting…" : "✓ Submit"}
-              </button>
+              {bottomTab === "console" && (
+                <pre className="problem-panel-output">
+                  Status: {running ? "Running…" : "Ready"}
+                  {"\n"}Language: {language}
+                  {"\n"}Press Run Code or Ctrl+Enter to execute.
+                </pre>
+              )}
+              {bottomTab === "submission" && judgeResult && (
+                <div className="submission-compact">
+                  <div className={`submission-compact-header ${judgeResult.status === "ACCEPTED" ? "sc-accepted" : "sc-rejected"}`}>
+                    <div className="sc-left">
+                      <div className="sc-status">
+                        {judgeResult.status === "ACCEPTED" ? "✓" : "✗"} {judgeResult.status === "ACCEPTED" ? "Accepted" : "Failed"}
+                      </div>
+                      <div className="sc-passed">
+                        {judgeResult.passed ?? 0} / {judgeResult.total ?? 0} test cases passed
+                      </div>
+                    </div>
+                    {judgeResult.status === "ACCEPTED" && (
+                      <div className="sc-badge sc-badge-pass">Accepted</div>
+                    )}
+                  </div>
+                  <div className="sc-metrics">
+                    <div className="sc-metric">
+                      <span className="sc-metric-label">Runtime</span>
+                      <span className="sc-metric-value">{judgeResult.runtime != null ? `${judgeResult.runtime} s` : "—"}</span>
+                    </div>
+                    <div className="sc-metric">
+                      <span className="sc-metric-label">Memory</span>
+                      <span className="sc-metric-value">{judgeResult.memory != null ? `${judgeResult.memory} MB` : "—"}</span>
+                    </div>
+                    <div className="sc-metric">
+                      <span className="sc-metric-label">Language</span>
+                      <span className="sc-metric-value">{judgeResult.language || language}</span>
+                    </div>
+                    <div className="sc-metric">
+                      <span className="sc-metric-label">Execution Time</span>
+                      <span className="sc-metric-value">{judgeResult.runtime != null ? `${judgeResult.runtime} s` : "—"}</span>
+                    </div>
+                    {judgeResult.xpAwarded > 0 && (
+                      <div className="sc-metric sc-metric-xp">
+                        <span className="sc-metric-label">XP Earned</span>
+                        <span className="sc-metric-value">+{judgeResult.xpAwarded}</span>
+                      </div>
+                    )}
+                  </div>
+                  {judgeResult.message && (
+                    <div className="sc-message">{judgeResult.message}</div>
+                  )}
+                  {(judgeResult.testResults || []).length > 0 && (
+                    <div className="sc-details-toggle">
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-ghost sc-toggle-btn"
+                        onClick={() => setShowTestDetails((prev) => !prev)}
+                      >
+                        {showTestDetails ? "▲ Hide" : "▼ View"} Detailed Test Results
+                      </button>
+                      {showTestDetails && (
+                        <div className="sc-details-table-wrap">
+                          <table className="sc-details-table">
+                            <thead>
+                              <tr>
+                                <th>#</th>
+                                <th>Verdict</th>
+                                <th>Time</th>
+                                <th>Memory</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {(judgeResult.testResults || []).map((t, i) => (
+                                <tr key={i}>
+                                  <td>{i + 1}</td>
+                                  <td>
+                                    <span className={`badge ${t.passed ? "bg-success" : "bg-danger"}`}>
+                                      {t.verdict || (t.passed ? "PASSED" : "FAILED")}
+                                    </span>
+                                  </td>
+                                  <td>{t.runtime != null ? `${t.runtime}s` : "—"}</td>
+                                  <td>{t.memory != null ? t.memory : "—"}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  {judgeResult.newBadges?.length > 0 && (
+                    <div className="sc-badges">
+                      {judgeResult.newBadges.map((b, i) => (
+                        <span key={i} className="badge bg-warning text-dark">{b}</span>
+                      ))}
+                    </div>
+                  )}
+                  <div className="sc-actions">
+                    <button type="button" className="btn btn-outline-secondary btn-sm" onClick={dismissResult}>
+                      Continue
+                    </button>
+                    <button type="button" className="btn btn-primary btn-sm" onClick={() => navigate("/submissions")}>
+                      View Submission
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -877,7 +1014,7 @@ export default function ProblemDetails() {
         title="Submit solution?"
         message={
           problem
-            ? `Submit your ${language} solution for “${problem.title}”? It will be judged against all hidden test cases.`
+            ? `Submit your ${language} solution for "${problem.title}"? It will be judged against all hidden test cases.`
             : "Submit this solution for full judging?"
         }
         confirmLabel={submitting ? "Submitting…" : "Submit"}

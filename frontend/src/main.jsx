@@ -4,6 +4,7 @@ import { BrowserRouter } from "react-router-dom";
 import "react-toastify/dist/ReactToastify.css";
 import { ToastContainer } from "react-toastify";
 import App from "./App";
+import "./i18n";
 import { ThemeProvider, useTheme } from "./context/ThemeContext";
 import "./styles/theme.css";
 import "./index.css";

@@ -36,10 +36,12 @@ export default function ManageSubmissions() {
 
   return (
     <Layout>
-      <h1 className="page-title">Manage Submissions</h1>
-      <p className="page-subtitle">
-        Review all platform submissions and verdicts — latest first.
-      </p>
+      <header className="page-header">
+        <h1 className="page-title">Manage Submissions</h1>
+        <p className="page-subtitle">
+          Review all platform submissions and verdicts — latest first.
+        </p>
+      </header>
 
       <DataTable
         columns={[

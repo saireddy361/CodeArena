@@ -51,16 +51,15 @@ export default function Leaderboard() {
       <div className="page-shell">
         <Sidebar />
         <div className="page-content">
-          <h1 className="page-title">🏆 Leaderboard</h1>
-          <p className="page-subtitle">
-            Global, weekly, and language boards — rank by XP, accuracy, or speed.
-          </p>
+          <header className="page-header">
+            <h1 className="page-title">Leaderboard</h1>
+            <p className="page-subtitle">
+              Global, weekly, and language boards — rank by XP, accuracy, or speed.
+            </p>
+          </header>
 
-          <div
-            className="d-flex gap-3 mb-4"
-            style={{ flexWrap: "wrap", alignItems: "center" }}
-          >
-            <div className="d-flex gap-2">
+          <div className="page-toolbar leaderboard-filters">
+            <div className="d-flex gap-2 flex-wrap">
               {TYPES.map((t) => (
                 <button
                   key={t.value}
@@ -104,68 +103,69 @@ export default function Leaderboard() {
             )}
           </div>
 
-          <div className="section-card">
-            <div className="section-body">
-              {loading ? (
-                <p className="text-muted text-center">Loading…</p>
-              ) : (
-                <table className="table table-hover text-center align-middle">
-                  <thead>
-                    <tr>
-                      <th>Rank</th>
-                      <th>Name</th>
-                      <th>XP</th>
-                      <th>Level</th>
-                      <th>Solved</th>
-                      <th>Submissions</th>
-                      <th>Accuracy</th>
-                      <th>Avg Runtime</th>
-                      <th>Streak</th>
+          <div className="section-card table-wrap">
+            {loading ? (
+              <p className="text-muted text-center" style={{ padding: "var(--space-8)" }}>
+                Loading…
+              </p>
+            ) : (
+              <table className="table table-hover align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th>Rank</th>
+                    <th>Name</th>
+                    <th>XP</th>
+                    <th>Level</th>
+                    <th>Solved</th>
+                    <th>Submissions</th>
+                    <th>Accuracy</th>
+                    <th>Avg Runtime</th>
+                    <th>Streak</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {leaders.map((user, index) => (
+                    <tr key={user.userId ?? index}>
+                      <td>
+                        <span className="badge badge-primary">
+                          #{user.rank ?? index + 1}
+                        </span>
+                      </td>
+                      <td className="fw-bold">{user.fullName}</td>
+                      <td>
+                        <span className="badge badge-info">
+                          {user.totalXp ?? 0}
+                        </span>
+                      </td>
+                      <td>{user.level ?? 1}</td>
+                      <td>{user.solved}</td>
+                      <td>{user.totalSubmissions ?? "—"}</td>
+                      <td>
+                        {user.accuracy != null
+                          ? `${Number(user.accuracy).toFixed(1)}%`
+                          : "—"}
+                      </td>
+                      <td>
+                        {user.avgRuntime != null
+                          ? `${Number(user.avgRuntime).toFixed(3)}s`
+                          : "—"}
+                      </td>
+                      <td>
+                        {user.currentStreak
+                          ? `🔥 ${user.currentStreak}`
+                          : "—"}
+                      </td>
                     </tr>
-                  </thead>
-                  <tbody>
-                    {leaders.map((user, index) => (
-                      <tr key={user.userId ?? index}>
-                        <td>
-                          <span className="badge bg-primary">
-                            #{user.rank ?? index + 1}
-                          </span>
-                        </td>
-                        <td className="fw-bold">{user.fullName}</td>
-                        <td>
-                          <span className="badge bg-info text-dark">
-                            {user.totalXp ?? 0}
-                          </span>
-                        </td>
-                        <td>{user.level ?? 1}</td>
-                        <td>{user.solved}</td>
-                        <td>{user.totalSubmissions ?? "—"}</td>
-                        <td>
-                          {user.accuracy != null
-                            ? `${Number(user.accuracy).toFixed(1)}%`
-                            : "—"}
-                        </td>
-                        <td>
-                          {user.avgRuntime != null
-                            ? `${Number(user.avgRuntime).toFixed(3)}s`
-                            : "—"}
-                        </td>
-                        <td>
-                          {user.currentStreak
-                            ? `🔥 ${user.currentStreak}`
-                            : "—"}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-              {!loading && leaders.length === 0 && (
-                <h5 className="text-center text-secondary mt-3">
-                  No rankings yet for this view.
-                </h5>
-              )}
-            </div>
+                  ))}
+                </tbody>
+              </table>
+            )}
+            {!loading && leaders.length === 0 && (
+              <div className="empty-state">
+                <h3>No rankings yet</h3>
+                <p>No rankings yet for this view.</p>
+              </div>
+            )}
           </div>
         </div>
       </div>

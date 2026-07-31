@@ -28,11 +28,17 @@ export const assessments = {
   addProblems: (id, body) => api.post(`/assessments/${id}/problems`, body),
   removeProblem: (id, problemId) =>
     api.delete(`/assessments/${id}/problems/${problemId}`),
+  reorderProblems: (id, problemIds) =>
+    api.put(`/assessments/${id}/problems/reorder`, { problemIds }),
   invite: (id, body) => api.post(`/assessments/${id}/invite`, body),
   invitations: (id) => api.get(`/assessments/${id}/invitations`),
   end: (id) => api.post(`/assessments/${id}/end`),
   leaderboard: (id) => api.get(`/assessments/${id}/leaderboard`),
   winners: (id) => api.get(`/assessments/${id}/winners`),
+  results: (id, filter = "ALL") =>
+    api.get(`/assessments/${id}/results`, { params: { filter } }),
+  shortlist: (id, participantIds) =>
+    api.post(`/assessments/${id}/shortlist`, { participantIds }),
 };
 
 /** Guest / invitation flow (no CodeArena account) */

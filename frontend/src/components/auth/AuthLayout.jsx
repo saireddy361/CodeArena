@@ -1,4 +1,6 @@
+import { useTranslation } from "react-i18next";
 import ThemeToggle from "../ThemeToggle";
+import LanguageSelector from "../LanguageSelector";
 import Logo from "../Logo";
 import "./AuthLayout.css";
 
@@ -113,24 +115,27 @@ const CODE_LINES = [
   },
 ];
 
-/* Static demo cards for the left showcase — display only */
+/* Static demo widgets for the left showcase — Practice + Assessment only */
 const METRIC_CHIPS = [
+  { id: "ai-review", label: "AI Review", value: "9.2 / 10", icon: "✦", variant: "primary" },
+  { id: "judge0", label: "Judge0", value: "Online", icon: "●", variant: "success" },
+  { id: "practice", label: "Practice Problems", value: "1,284", icon: "▣", variant: "info" },
+  { id: "assessments", label: "Assessments", value: "Live", icon: "◎", variant: "warning" },
   { id: "accepted", label: "Accepted", value: "42/42", icon: "✓", variant: "success" },
   { id: "runtime", label: "Runtime", value: "35 ms", icon: "⚡", variant: "info" },
   { id: "memory", label: "Memory", value: "14.2 MB", icon: "◆", variant: "primary" },
-  { id: "success-rate", label: "Success Rate", value: "94%", icon: "◎", variant: "success" },
-  { id: "problems", label: "Problems Solved", value: "1,284", icon: "▣", variant: "primary" },
-  { id: "rating", label: "Skill Rating", value: "1895", icon: "★", variant: "warning" },
+  { id: "success-rate", label: "Success Rate", value: "94%", icon: "▲", variant: "success" },
 ];
 
 const FEATURE_PILLS = [
   { label: "AI Review", variant: "primary" },
   { label: "Judge0", variant: "success" },
-  { label: "Assessments", variant: "info" },
-  { label: "Leaderboards", variant: "warning" },
+  { label: "Practice", variant: "info" },
+  { label: "Assessments", variant: "warning" },
 ];
 
 export default function AuthLayout({ children }) {
+  const { t } = useTranslation();
   return (
     <div className="auth-root auth-enter">
       <div className="auth-bg-layer" aria-hidden="true">
@@ -143,6 +148,7 @@ export default function AuthLayout({ children }) {
       </div>
 
       <div className="auth-theme-toggle">
+        <LanguageSelector />
         <ThemeToggle />
       </div>
 
@@ -153,14 +159,11 @@ export default function AuthLayout({ children }) {
           </div>
 
           <div className="auth-hero">
-            <span className="auth-hero-eyebrow">AI-powered coding platform</span>
+            <span className="auth-hero-eyebrow">{t("auth.auth_eyebrow")}</span>
             <h1 className="auth-hero-title">
-              Master Coding Interviews with <span className="accent">AI</span>
+              {t("auth.auth_hero_title")} <span className="accent">{t("auth.auth_hero_title_accent")}</span>
             </h1>
-            <p className="auth-hero-subtitle">
-              Practice problems, run secure assessments, and get instant AI reviews —
-              the developer platform for interviews and hiring.
-            </p>
+            <p className="auth-hero-subtitle">{t("auth.auth_hero_subtitle")}</p>
           </div>
 
           <div className="auth-illustration-wrapper">
@@ -219,7 +222,7 @@ export default function AuthLayout({ children }) {
                   <span className="stat">42/42 tests</span>
                 </div>
                 <div className="status-right">
-                  <span className="contest-timer">⏱ 42:17</span>
+                  <span className="session-timer">⏱ 42:17</span>
                 </div>
               </div>
             </div>

@@ -19,4 +19,9 @@ public interface AssessmentSubmissionRepository extends JpaRepository<Assessment
             Long assessmentId, Long participantId, Long problemId, SubmissionStatus status);
 
     long countByAssessmentId(Long assessmentId);
+
+    long countByAssessmentIdAndParticipantId(Long assessmentId, Long participantId);
+
+    List<AssessmentSubmission> findByAssessmentIdAndParticipantIdOrderByProblemIdAscSubmittedAtDesc(
+            Long assessmentId, Long participantId);
 }

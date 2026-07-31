@@ -110,15 +110,14 @@ export default function ManageUsers() {
 
   return (
     <Layout>
-      <h1 className="page-title">Manage Users</h1>
-      <p className="page-subtitle">
-        Search users, change roles (User / Admin), or delete accounts.
-      </p>
+      <header className="page-header">
+        <h1 className="page-title">Manage Users</h1>
+        <p className="page-subtitle">
+          Search users, change roles (User / Admin), or delete accounts.
+        </p>
+      </header>
 
-      <div
-        className="d-flex justify-content-between mb-4"
-        style={{ flexWrap: "wrap", gap: 12 }}
-      >
+      <div className="page-toolbar">
         <SearchBar
           value={search}
           onChange={setSearch}

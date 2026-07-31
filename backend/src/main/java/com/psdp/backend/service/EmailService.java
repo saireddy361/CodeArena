@@ -92,8 +92,82 @@ public class EmailService {
     }
 
     /**
-     * Assessment Arena invite — unique secret code per participant.
+     * Professional shortlist email for qualified candidates.
      */
+    public void sendShortlistEmail(
+            String toEmail,
+            String recipientName,
+            String assessmentName,
+            String organizationName) {
+        String subject = "Congratulations! You've been shortlisted for " + safe(assessmentName);
+        String org = organizationName != null ? organizationName : "CodeArena";
+        String name = (recipientName != null && !recipientName.isBlank()) ? recipientName.trim() : "Candidate";
+
+        String html = """
+            <!DOCTYPE html>
+            <html lang="en"><head><meta charset="UTF-8"/><title>%s</title></head>
+            <body style="margin:0;padding:0;background:#0b1020;font-family:Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#e8ecf8;">
+              <table width="100%%" cellpadding="0" cellspacing="0" style="padding:32px 12px;">
+                <tr><td align="center">
+                  <table width="100%%" style="max-width:560px;background:#12182b;border-radius:20px;border:1px solid #2a3558;overflow:hidden;">
+                    <tr><td style="background:linear-gradient(135deg,#059669,#10b981,#34d399);padding:32px 32px 28px;text-align:center;">
+                      <div style="font-size:48px;margin-bottom:8px;">🎉</div>
+                      <h1 style="margin:0;font-size:26px;color:#fff;">Congratulations!</h1>
+                      <p style="margin:10px 0 0;color:rgba(255,255,255,0.92);font-size:16px;line-height:1.5;">
+                        You have successfully qualified in the assessment.
+                      </p>
+                    </td></tr>
+                    <tr><td style="padding:28px 32px;">
+                      <p style="margin:0 0 16px;font-size:16px;line-height:1.6;color:#d7def5;">
+                        Hi <strong style="color:#fff;">%s</strong>,
+                      </p>
+                      <p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#b8c2e0;">
+                        We are pleased to inform you that based on your performance in
+                        <strong style="color:#a5b4fc;">%s</strong>, you have been
+                        <strong style="color:#34d399;">shortlisted for the next round</strong>.
+                      </p>
+                      <div style="background:#152038;border-left:4px solid #10b981;border-radius:10px;padding:16px 18px;margin:0 0 20px;">
+                        <p style="margin:0;font-size:15px;line-height:1.55;color:#c7d2fe;">
+                          Our recruitment team will contact you shortly with further details about the next steps.
+                        </p>
+                      </div>
+                      <p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#b8c2e0;">
+                        Thank you for participating in <strong style="color:#a5b4fc;">CodeArena</strong>.
+                        We appreciate your effort and wish you the best for the upcoming round.
+                      </p>
+                      <hr style="border:none;border-top:1px solid #243056;margin:0 0 16px;"/>
+                      <p style="margin:0;font-size:13px;line-height:1.55;color:#6b7aa3;text-align:center;">
+                        This email was sent by <strong style="color:#8b9bc7;">%s</strong> via CodeArena.<br/>
+                        © CodeArena · Programming Skill Development Platform
+                      </p>
+                    </td></tr>
+                  </table>
+                </td></tr>
+              </table>
+            </body></html>
+            """.formatted(
+                escape(subject),
+                escape(name),
+                escape(assessmentName),
+                escape(org));
+
+        String plain = """
+            Congratulations %s!
+
+            You have successfully qualified in the assessment.
+            You have been shortlisted for the next round.
+
+            Assessment: %s
+            Organization: %s
+
+            Our recruitment team will contact you shortly.
+
+            Thank you for participating in CodeArena.
+            """.formatted(name, assessmentName, org);
+
+        sendHtml(toEmail, subject, html, plain);
+    }
+
     public void sendAssessmentInvite(
             String toEmail,
             String organizationName,

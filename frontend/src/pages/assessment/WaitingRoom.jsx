@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   guestAssessments,
@@ -15,6 +15,29 @@ function fmt(iso) {
   } catch {
     return iso;
   }
+}
+
+function Countdown({ target }) {
+  const [now, setNow] = useState(new Date());
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const diff = useMemo(() => Math.max(0, new Date(target) - now), [target, now]);
+  if (diff <= 0) return null;
+  const d = Math.floor(diff / 86400000);
+  const h = Math.floor((diff % 86400000) / 3600000);
+  const m = Math.floor((diff % 3600000) / 60000);
+  const s = Math.floor((diff % 60000) / 1000);
+  const pad = (n) => String(n).padStart(2, "0");
+  return (
+    <div className="asmt-countdown">
+      {d > 0 && <span className="asmt-countdown-block"><span className="asmt-countdown-num">{d}</span><span className="asmt-countdown-label">days</span></span>}
+      <span className="asmt-countdown-block"><span className="asmt-countdown-num">{pad(h)}</span><span className="asmt-countdown-label">hrs</span></span>
+      <span className="asmt-countdown-block"><span className="asmt-countdown-num">{pad(m)}</span><span className="asmt-countdown-label">min</span></span>
+      <span className="asmt-countdown-block"><span className="asmt-countdown-num">{pad(s)}</span><span className="asmt-countdown-label">sec</span></span>
+    </div>
+  );
 }
 
 export default function WaitingRoom() {
@@ -152,6 +175,13 @@ export default function WaitingRoom() {
             <strong>{a?.durationMinutes} minutes (personal)</strong>
           </div>
         </div>
+
+        {a?.windowStart && now < new Date(a.windowStart) && (
+          <div className="asmt-waiting-countdown-wrap">
+            <p className="asmt-countdown-heading">Starts in</p>
+            <Countdown target={a.windowStart} />
+          </div>
+        )}
 
         <button
           type="button"

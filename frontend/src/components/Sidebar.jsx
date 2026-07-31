@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { NavLink, useNavigate } from "react-router-dom";
 import {
   FaHome,
@@ -10,10 +11,14 @@ import {
   FaSignOutAlt,
   FaTerminal,
   FaBuilding,
+  FaCertificate,
+  FaChartBar,
+  FaImage,
 } from "react-icons/fa";
 import "../styles/layout.css";
 
 export default function Sidebar() {
+  const { t } = useTranslation();
   const role = localStorage.getItem("role");
   const navigate = useNavigate();
 
@@ -22,40 +27,40 @@ export default function Sidebar() {
     navigate("/login");
   };
 
-  const renderLink = (to, label, icon, end = false) => (
+  const renderLink = (to, labelKey, icon, end = false) => (
     <NavLink
       to={to}
       end={end}
       className={({ isActive }) => (isActive ? "active" : "")}
-      title={label}
+      title={t(labelKey)}
     >
       {icon}
-      <span>{label}</span>
+      <span>{t(labelKey)}</span>
     </NavLink>
   );
 
   return (
-    <div className="sidebar" role="navigation" aria-label="Main navigation">
+    <div className="sidebar" role="navigation" aria-label={t("app.name")}>
       <div className="logo">
-        <h3>Navigate</h3>
-        <p>Practice & hire</p>
+        <h3>{t("app.name")}</h3>
+        <p>{t("app.tagline")}</p>
       </div>
 
       <div className="menu">
         {role === "USER" && (
           <>
             <div className="nav-group">
-              {renderLink("/dashboard", "Dashboard", <FaHome />, true)}
-              {renderLink("/problems", "Problems", <FaCode />, true)}
-              {renderLink("/sandbox", "Compiler", <FaTerminal />)}
+              {renderLink("/dashboard", "nav.dashboard", <FaHome />, true)}
+              {renderLink("/problems", "nav.problems", <FaCode />, true)}
+              {renderLink("/sandbox", "nav.compiler", <FaTerminal />)}
             </div>
             <div className="nav-group">
-              {renderLink("/assessments", "Assessments", <FaBuilding />)}
-              {renderLink("/submissions", "Submissions", <FaPaperPlane />)}
-              {renderLink("/leaderboard", "Leaderboard", <FaTrophy />)}
+              {renderLink("/assessments", "nav.assessments", <FaBuilding />)}
+              {renderLink("/submissions", "nav.submissions", <FaPaperPlane />)}
+              {renderLink("/leaderboard", "nav.leaderboard", <FaTrophy />)}
             </div>
             <div className="nav-group">
-              {renderLink("/profile", "Profile", <FaUser />)}
+              {renderLink("/profile", "nav.profile", <FaUser />)}
             </div>
           </>
         )}
@@ -63,17 +68,20 @@ export default function Sidebar() {
         {role === "ADMIN" && (
           <>
             <div className="nav-group">
-              {renderLink("/admin", "Admin", <FaHome />, true)}
-              {renderLink("/admin/problems", "Problems", <FaCode />)}
-              {renderLink("/admin/users", "Users", <FaUsers />)}
-              {renderLink("/admin/submissions", "Submissions", <FaClipboardList />)}
+              {renderLink("/admin", "nav.admin", <FaHome />, true)}
+              {renderLink("/admin/problems", "nav.problems", <FaCode />)}
+              {renderLink("/admin/users", "nav.users", <FaUsers />)}
+              {renderLink("/admin/submissions", "nav.submissions", <FaClipboardList />)}
+              {renderLink("/admin/certifications", "nav.certifications", <FaCertificate />, true)}
+              {renderLink("/admin/certifications/analytics", "nav.analytics", <FaChartBar />)}
+              {renderLink("/admin/certificates/assets", "nav.assets", <FaImage />, true)}
             </div>
             <div className="nav-group">
-              {renderLink("/assessments", "Assessments", <FaBuilding />)}
-              {renderLink("/sandbox", "Compiler", <FaTerminal />)}
+              {renderLink("/assessments", "nav.assessments", <FaBuilding />)}
+              {renderLink("/sandbox", "nav.compiler", <FaTerminal />)}
             </div>
             <div className="nav-group">
-              {renderLink("/profile", "Profile", <FaUser />)}
+              {renderLink("/profile", "nav.profile", <FaUser />)}
             </div>
           </>
         )}
@@ -81,15 +89,15 @@ export default function Sidebar() {
         {!role && (
           <>
             <div className="nav-group">
-              {renderLink("/dashboard", "Dashboard", <FaHome />)}
-              {renderLink("/problems", "Problems", <FaCode />)}
-              {renderLink("/sandbox", "Compiler", <FaTerminal />)}
+              {renderLink("/dashboard", "nav.dashboard", <FaHome />)}
+              {renderLink("/problems", "nav.problems", <FaCode />)}
+              {renderLink("/sandbox", "nav.compiler", <FaTerminal />)}
             </div>
             <div className="nav-group">
-              {renderLink("/assessments", "Assessments", <FaBuilding />)}
+              {renderLink("/assessments", "nav.assessments", <FaBuilding />)}
             </div>
             <div className="nav-group">
-              {renderLink("/login", "Login", <FaUser />)}
+              {renderLink("/login", "nav.login", <FaUser />)}
             </div>
           </>
         )}
@@ -98,7 +106,7 @@ export default function Sidebar() {
       <div className="logout">
         <button type="button" onClick={logout} className="logout-btn">
           <FaSignOutAlt />
-          <span>Logout</span>
+          <span>{t("nav.logout")}</span>
         </button>
       </div>
     </div>

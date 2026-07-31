@@ -2,6 +2,7 @@ package com.psdp.backend.dto;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -23,5 +24,16 @@ public class ProfileResponse {
     private Integer currentStreak;
     private Integer longestStreak;
     private Long problemsSolved;
+    private Long rank;
+    private Long totalUsers;
+    private Double acceptanceRate;
+    private Map<String, Long> languageBreakdown;
+
     private List<BadgeDto> badges;
+    private List<CertificateDto> certificates;
+    private List<AssessmentHistoryDto> assessmentHistory;
+    private List<ActivityEntryDto> activityTimeline;
+    private List<SkillProgressDto> skillProgress;
+    private List<RecentSubmissionDto> recentActivity;
+    private List<SkillPathProgressDto> skillPaths;
 }

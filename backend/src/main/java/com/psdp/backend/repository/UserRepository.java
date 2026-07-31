@@ -12,4 +12,6 @@ public interface UserRepository extends JpaRepository<User, Long> {
     boolean existsByEmailIgnoreCase(String email);
     Optional<User> findByEmailIgnoreCase(String email);
     long countByRole(Role role);
+    long countByTotalScoreGreaterThan(int score);
+    long countByTotalScoreGreaterThanEqual(int score);
 }

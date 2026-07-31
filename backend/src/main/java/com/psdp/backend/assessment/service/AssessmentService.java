@@ -19,6 +19,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.psdp.backend.assessment.dto.AssessmentDtos.AddProblemsRequest;
 import com.psdp.backend.assessment.dto.AssessmentDtos.AssessmentDetail;
+import com.psdp.backend.assessment.dto.AssessmentDtos.ParticipantDto;
+import com.psdp.backend.assessment.dto.AssessmentDtos.ProblemResultDto;
+import com.psdp.backend.assessment.dto.AssessmentDtos.ReorderProblemsRequest;
+import com.psdp.backend.assessment.dto.AssessmentDtos.ShortlistRequest;
+import com.psdp.backend.assessment.dto.AssessmentDtos.ShortlistResult;
 import com.psdp.backend.assessment.dto.AssessmentDtos.AssessmentPublicInfo;
 import com.psdp.backend.assessment.dto.AssessmentDtos.AssessmentSummary;
 import com.psdp.backend.assessment.dto.AssessmentDtos.CreateAssessmentRequest;
@@ -29,7 +34,6 @@ import com.psdp.backend.assessment.dto.AssessmentDtos.InvitationDto;
 import com.psdp.backend.assessment.dto.AssessmentDtos.InviteEmailsRequest;
 import com.psdp.backend.assessment.dto.AssessmentDtos.InviteResult;
 import com.psdp.backend.assessment.dto.AssessmentDtos.LeaderboardEntry;
-import com.psdp.backend.assessment.dto.AssessmentDtos.ParticipantDto;
 import com.psdp.backend.assessment.dto.AssessmentDtos.ParticipantSelf;
 import com.psdp.backend.assessment.dto.AssessmentDtos.ProblemBrief;
 import com.psdp.backend.assessment.dto.AssessmentDtos.SubmitRequest;
@@ -365,6 +369,157 @@ public class AssessmentService {
         User me = currentUser();
         requireHostOrAdmin(a, me);
         problemLinkRepo.deleteByAssessmentIdAndProblemId(id, problemId);
+    }
+
+    @Transactional
+    public void reorderProblems(Long id, ReorderProblemsRequest req) {
+        Assessment a = requireAssessment(id);
+        User me = currentUser();
+        requireHostOrAdmin(a, me);
+        if (req.getProblemIds() == null || req.getProblemIds().isEmpty()) {
+            throw new RuntimeException("Problem list must not be empty");
+        }
+        List<AssessmentProblem> links = problemLinkRepo.findByAssessmentIdOrderByOrderIndexAsc(id);
+        var linkMap = links.stream()
+                .collect(Collectors.toMap(l -> l.getProblem().getId(), l -> l));
+        for (int i = 0; i < req.getProblemIds().size(); i++) {
+            Long pid = req.getProblemIds().get(i);
+            AssessmentProblem link = linkMap.get(pid);
+            if (link != null) {
+                link.setOrderIndex(i);
+                problemLinkRepo.save(link);
+            }
+        }
+    }
+
+    /* ===================== Results & Shortlisting ===================== */
+
+    public List<ParticipantDto> results(Long id, String filter) {
+        Assessment a = requireAssessment(id);
+        User me = currentUser();
+        requireHostOrAdmin(a, me);
+        if (filter == null || filter.isBlank()) {
+            filter = "ALL";
+        }
+        List<AssessmentProblem> problems = problemLinkRepo.findByAssessmentIdOrderByOrderIndexAsc(id);
+        List<AssessmentParticipant> participants;
+        if ("ALL".equalsIgnoreCase(filter)) {
+            participants = participantRepo.findByAssessmentIdOrderByScoreDescAcceptancePercentDescTotalRuntimeAscRegisteredAtAsc(id);
+        } else {
+            participants = participantRepo.findByAssessmentIdWithFilter(id, filter.toUpperCase(Locale.ROOT));
+            final String f = filter.toUpperCase(Locale.ROOT);
+            participants = participants.stream()
+                    .filter(p -> switch (f) {
+                        case "SHORTLISTED" -> Boolean.TRUE.equals(p.getShortlisted());
+                        case "QUALIFIED" -> Boolean.TRUE.equals(p.getFinished());
+                        case "REJECTED" -> Boolean.TRUE.equals(p.getFinished())
+                                && !Boolean.TRUE.equals(p.getShortlisted());
+                        case "PENDING" -> !Boolean.TRUE.equals(p.getFinished());
+                        default -> true;
+                    })
+                    .collect(Collectors.toList());
+        }
+        List<ParticipantDto> out = new ArrayList<>();
+        int rank = 1;
+        for (AssessmentParticipant p : participants) {
+            long subCount = submissionRepo.countByAssessmentIdAndParticipantId(id, p.getId());
+            List<AssessmentSubmission> subs = submissionRepo
+                    .findByAssessmentIdAndParticipantIdOrderByProblemIdAscSubmittedAtDesc(id, p.getId());
+            List<ProblemResultDto> problemResults = new ArrayList<>();
+            for (AssessmentProblem ap : problems) {
+                var problemSubs = subs.stream()
+                        .filter(s -> s.getProblem().getId().equals(ap.getProblem().getId()))
+                        .toList();
+                int attempts = problemSubs.size();
+                boolean solved = problemSubs.stream().anyMatch(s -> s.getStatus() == SubmissionStatus.ACCEPTED);
+                int passed = problemSubs.stream().mapToInt(s -> s.getPassed() != null ? s.getPassed() : 0).max().orElse(0);
+                int total = problemSubs.stream().mapToInt(s -> s.getTotal() != null ? s.getTotal() : 0).max().orElse(0);
+                SubmissionStatus bestStatus = solved ? SubmissionStatus.ACCEPTED
+                        : (attempts > 0 ? problemSubs.get(0).getStatus() : null);
+                problemResults.add(ProblemResultDto.builder()
+                        .problemId(ap.getProblem().getId())
+                        .title(ap.getProblem().getTitle())
+                        .difficulty(ap.getProblem().getDifficulty() != null ? ap.getProblem().getDifficulty().name() : null)
+                        .points(ap.getPoints())
+                        .passed(passed)
+                        .total(total)
+                        .bestStatus(bestStatus)
+                        .attempts(attempts)
+                        .solved(solved)
+                        .build());
+            }
+            Boolean shortlisted = p.getShortlisted();
+            out.add(ParticipantDto.builder()
+                    .id(p.getId())
+                    .fullName(p.getFullName())
+                    .email(p.getEmail())
+                    .college(p.getCollege())
+                    .status(p.getStatus().name())
+                    .score(p.getScore())
+                    .solvedCount(p.getSolvedCount())
+                    .acceptancePercent(p.getAcceptancePercent())
+                    .totalRuntime(p.getTotalRuntime())
+                    .violationCount(p.getViolationCount())
+                    .finished(p.getFinished())
+                    .finishReason(p.getFinishReason())
+                    .personalStartAt(p.getPersonalStartAt())
+                    .personalEndAt(p.getPersonalEndAt())
+                    .registeredAt(p.getRegisteredAt())
+                    .finishedAt(p.getFinishedAt())
+                    .rank(rank++)
+                    .shortlisted(shortlisted != null && shortlisted)
+                    .shortlistedAt(p.getShortlistedAt())
+                    .shortlistEmailSent(p.getShortlistEmailSent())
+                    .submissionCount((int) subCount)
+                    .problemResults(problemResults)
+                    .build());
+        }
+        return out;
+    }
+
+    @Transactional
+    public ShortlistResult shortlistCandidates(Long id, ShortlistRequest req) {
+        Assessment a = requireAssessment(id);
+        User me = currentUser();
+        requireHostOrAdmin(a, me);
+        if (req.getParticipantIds() == null || req.getParticipantIds().isEmpty()) {
+            throw new RuntimeException("Select at least one candidate");
+        }
+        int shortlisted = 0;
+        int emailsSent = 0;
+        List<String> failedEmails = new ArrayList<>();
+        for (Long pid : req.getParticipantIds()) {
+            AssessmentParticipant p = participantRepo.findById(pid)
+                    .orElseThrow(() -> new RuntimeException("Participant not found: " + pid));
+            if (!p.getAssessment().getId().equals(id)) {
+                continue;
+            }
+            if (Boolean.TRUE.equals(p.getShortlisted())
+                    && Boolean.TRUE.equals(p.getShortlistEmailSent())) {
+                continue; // already shortlisted with email sent — avoid duplicates
+            }
+            p.setShortlisted(true);
+            p.setShortlistedAt(LocalDateTime.now());
+            participantRepo.save(p);
+            shortlisted++;
+            try {
+                emailService.sendShortlistEmail(
+                        p.getEmail(),
+                        p.getFullName(),
+                        a.getName(),
+                        a.getOrganization() != null ? a.getOrganization().getName() : null);
+                p.setShortlistEmailSent(true);
+                participantRepo.save(p);
+                emailsSent++;
+            } catch (Exception e) {
+                failedEmails.add(p.getEmail());
+            }
+        }
+        return ShortlistResult.builder()
+                .shortlisted(shortlisted)
+                .emailsSent(emailsSent)
+                .failedEmails(failedEmails.isEmpty() ? null : failedEmails)
+                .build();
     }
 
     /* ===================== Invitations ===================== */

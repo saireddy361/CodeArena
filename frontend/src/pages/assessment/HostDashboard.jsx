@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import Navbar from "../../components/Navbar";
 import Sidebar from "../../components/Sidebar";
 import ConfirmModal from "../../components/ConfirmModal";
+import AssessmentProblemManager from "../../components/AssessmentProblemManager";
 import { assessments } from "../../api/assessmentApi";
 import api from "../../api/axios";
 import { notify } from "../../utils/notify";
@@ -11,16 +12,14 @@ import "../../styles/assessment.css";
 export default function HostDashboard() {
   const { id } = useParams();
   const [detail, setDetail] = useState(null);
-  const [emails, setEmails] = useState("");
+  const [emailInputs, setEmailInputs] = useState([""]);
   const [sendEmail, setSendEmail] = useState(true);
   const [inviting, setInviting] = useState(false);
-  const [problemId, setProblemId] = useState("");
   const [allProblems, setAllProblems] = useState([]);
   const [winners, setWinners] = useState([]);
   const [leaderboard, setLeaderboard] = useState([]);
   const [showEndModal, setShowEndModal] = useState(false);
-  const [showRemoveModal, setShowRemoveModal] = useState(false);
-  const [removeTarget, setRemoveTarget] = useState(null);
+  const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
     const res = await assessments.dashboard(id);
@@ -53,10 +52,7 @@ export default function HostDashboard() {
   }, [id, detail?.info?.status]);
 
   const invite = async () => {
-    const list = emails
-      .split(/[\n,;]+/)
-      .map((s) => s.trim())
-      .filter(Boolean);
+    const list = emailInputs.map((s) => s.trim()).filter(Boolean);
     if (!list.length) {
       notify.error("Enter at least one email");
       return;
@@ -68,7 +64,7 @@ export default function HostDashboard() {
       notify.success(
         `Invites: ${d?.created ?? 0} new, ${d?.emailed ?? 0} emailed`
       );
-      setEmails("");
+      setEmailInputs([""]);
       load();
     } catch (e) {
       notify.error(e.response?.data?.message || "Invite failed");
@@ -77,19 +73,180 @@ export default function HostDashboard() {
     }
   };
 
-  const addProblem = async () => {
-    if (!problemId) return;
+  const addEmailRow = () => setEmailInputs([...emailInputs, ""]);
+  const updateEmail = (i, val) => {
+    const next = [...emailInputs];
+    next[i] = val;
+    setEmailInputs(next);
+  };
+  const removeEmail = (i) => {
+    if (emailInputs.length <= 1) return;
+    setEmailInputs(emailInputs.filter((_, idx) => idx !== i));
+  };
+
+  const handleCsvUpload = (file) => {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const text = e.target?.result;
+      if (!text) return;
+      const lines = text.split(/\r?\n/).filter(Boolean);
+      if (lines.length < 2) {
+        notify.error("CSV must have a header row and at least one data row");
+        return;
+      }
+      const header = lines[0].split(",").map((s) => s.trim().toLowerCase());
+      const emailIdx = header.findIndex((h) =>
+        ["email", "e-mail", "mail", "email address"].includes(h)
+      );
+      const emails = [];
+      for (let i = 1; i < lines.length; i++) {
+        const cells = lines[i].split(",").map((s) => s.trim().replace(/^"|"$/g, ""));
+        const candidate = emailIdx >= 0 ? cells[emailIdx] : cells.find((c) => c.includes("@"));
+        if (candidate && candidate.includes("@")) emails.push(candidate);
+      }
+      if (!emails.length) {
+        notify.error("No valid emails found in CSV");
+        return;
+      }
+      setEmailInputs(emails);
+      notify.success(`Loaded ${emails.length} email(s) from CSV`);
+    };
+    reader.readAsText(file);
+  };
+
+  const addLibraryProblems = async (ids) => {
+    setBusy(true);
     try {
       await assessments.addProblems(id, {
-        problemIds: [Number(problemId)],
-        points: [100],
+        problemIds: ids,
+        points: ids.map(() => 100),
       });
-      notify.success("Problem added");
-      setProblemId("");
-      load();
+      notify.success(`Added ${ids.length} problem(s)`);
+      await load();
     } catch (e) {
       notify.error(e.response?.data?.message || "Add failed");
+      throw e;
+    } finally {
+      setBusy(false);
     }
+  };
+
+  const removeLinkedProblem = async (problemId) => {
+    setBusy(true);
+    try {
+      await assessments.removeProblem(id, problemId);
+      await load();
+    } catch (e) {
+      notify.error(e.response?.data?.message || "Remove failed");
+      throw e;
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const reorderLinkedProblems = async (problemIds) => {
+    try {
+      await assessments.reorderProblems(id, problemIds);
+      await load();
+    } catch (e) {
+      notify.error(e.response?.data?.message || "Reorder failed");
+    }
+  };
+
+  const addCustomProblem = async (problem) => {
+    setBusy(true);
+    try {
+      await api.post(`/assessments/${id}/problems/custom`, {
+        title: problem.title,
+        difficulty: problem.difficulty || "EASY",
+        points: problem.points,
+        description: problem.description,
+        inputFormat: problem.inputFormat,
+        outputFormat: problem.outputFormat,
+        constraints: problem.constraints,
+        sampleInput: problem.sampleInput,
+        sampleOutput: problem.sampleOutput,
+        topics: problem.topics,
+        starterCodeJava: problem.starterCodeJava,
+        starterCodePython: problem.starterCodePython,
+        starterCodeCpp: problem.starterCodeCpp,
+        starterCodeC: problem.starterCodeC,
+        starterCodeJavascript: problem.starterCodeJavascript,
+        hint1: problem.hint1,
+        hint2: problem.hint2,
+        hint3: problem.hint3,
+        editorialExplanation: problem.editorialExplanation,
+        editorialAlgorithm: problem.editorialAlgorithm,
+        editorialComplexity: problem.editorialComplexity,
+        editorialSolution: problem.editorialSolution,
+        editorialFailThreshold: problem.editorialFailThreshold ?? 3,
+        sampleTests: (problem.sampleTests || []).map((t) => ({
+          input: t.input || "",
+          expectedOutput: t.expectedOutput || t.output || "",
+        })),
+        hiddenTests: (problem.hiddenTests || []).map((t) => ({
+          input: t.input || "",
+          expectedOutput: t.expectedOutput || t.output || "",
+        })),
+      });
+      notify.success(`Custom problem "${problem.title}" added`);
+      await load();
+    } catch (e) {
+      notify.error(e.response?.data?.message || "Create failed");
+      throw e;
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const updateCustomProblem = async (problemId, problem) => {
+    setBusy(true);
+    try {
+      await api.put(`/problems/${problemId}`, {
+        title: problem.title,
+        difficulty: problem.difficulty,
+        points: problem.points,
+        description: problem.description,
+        inputFormat: problem.inputFormat,
+        outputFormat: problem.outputFormat,
+        constraints: problem.constraints,
+        topics: problem.topics,
+        starterCodeJava: problem.starterCodeJava,
+        starterCodePython: problem.starterCodePython,
+        starterCodeCpp: problem.starterCodeCpp,
+        starterCodeC: problem.starterCodeC,
+        starterCodeJavascript: problem.starterCodeJavascript,
+        hint1: problem.hint1,
+        hint2: problem.hint2,
+        hint3: problem.hint3,
+        editorialExplanation: problem.editorialExplanation,
+        editorialAlgorithm: problem.editorialAlgorithm,
+        editorialComplexity: problem.editorialComplexity,
+        editorialSolution: problem.editorialSolution,
+        editorialFailThreshold: problem.editorialFailThreshold ?? 3,
+        sampleTests: (problem.sampleTests || []).map((t) => ({
+          input: t.input || "",
+          expectedOutput: t.expectedOutput || t.output || "",
+        })),
+        hiddenTests: (problem.hiddenTests || []).map((t) => ({
+          input: t.input || "",
+          expectedOutput: t.expectedOutput || t.output || "",
+        })),
+      });
+      notify.success("Custom problem updated");
+      await load();
+    } catch (e) {
+      notify.error(e.response?.data?.message || "Update failed");
+      throw e;
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const loadCustomForEdit = async (problemId) => {
+    const res = await api.get(`/problems/${problemId}`);
+    return res.data?.data || res.data;
   };
 
   const end = async () => {
@@ -99,19 +256,6 @@ export default function HostDashboard() {
       load();
     } catch (e) {
       notify.error(e.response?.data?.message || "Could not end");
-    }
-  };
-
-  const confirmRemoveProblem = async () => {
-    if (!removeTarget) return;
-    try {
-      await assessments.removeProblem(id, removeTarget.problemId);
-      load();
-    } catch (e) {
-      notify.error(e.response?.data?.message || "Remove failed");
-    } finally {
-      setShowRemoveModal(false);
-      setRemoveTarget(null);
     }
   };
 
@@ -167,8 +311,8 @@ export default function HostDashboard() {
         <div className="page-shell">
           <Sidebar />
           <div className="page-content user-dashboard">
-            <div className="asmt-page">
-              <p className="text-muted">Loading host dashboard…</p>
+            <div className="asmt-page" style={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: 300 }}>
+              <div className="spinner" />
             </div>
           </div>
         </div>
@@ -183,9 +327,10 @@ export default function HostDashboard() {
         <Sidebar />
         <div className="page-content user-dashboard">
           <div className="asmt-page">
-            <div className="asmt-page-head">
-              <div>
-                <h1 className="page-title">{info.name}</h1>
+            {/* Hero */}
+            <div className="asmt-host-hero">
+              <div className="asmt-host-hero-info">
+                <h1 className="asmt-host-hero-title">{info.name}</h1>
                 <p className="asmt-brand-line">
                   {info.brandingLine || (
                     <>
@@ -194,30 +339,50 @@ export default function HostDashboard() {
                     </>
                   )}
                 </p>
-                <p className="page-subtitle" style={{ marginBottom: 0 }}>
-                  Code <strong>{info.publicCode}</strong> · {info.status} ·{" "}
-                  {info.accessType} · Host monitoring only (you cannot
-                  participate)
-                </p>
+                <div className="asmt-host-hero-meta">
+                  <span className="asmt-host-hero-tag">📋 Code <strong>{info.publicCode}</strong></span>
+                  <span className="asmt-host-hero-tag">📅 {info.windowStart ? new Date(info.windowStart).toLocaleDateString() : "—"}</span>
+                  <span className="asmt-host-hero-tag">🕒 {info.durationMinutes} min</span>
+                  <span className="asmt-host-hero-tag">👥 Max <strong>{info.maxParticipants}</strong></span>
+                  <span className="asmt-host-hero-tag">📚 {detail?.problems?.length ?? 0} problems</span>
+                  <span className={`asmt-badge ${info.status === "COMPLETED" ? "status-COMPLETED" : info.status === "RUNNING" ? "status-RUNNING" : info.status === "SCHEDULED" ? "status-SCHEDULED" : "status-DRAFT"}`}>
+                    {info.status}
+                  </span>
+                  <span className={`asmt-badge ${info.accessType === "CAMPUS_DRIVE" ? "asmt-badge-campus" : "asmt-badge-invite"}`}>
+                    {info.accessType?.replace(/_/g, " ")}
+                  </span>
+                </div>
               </div>
-              <div className="asmt-page-actions">
+              <div className="asmt-host-hero-actions">
+                <Link
+                  to={`/assessments/${id}/problems`}
+                  className="btn btn-outline-secondary btn-sm"
+                >
+                  Manage problems
+                </Link>
+                <Link
+                  to={`/assessments/${id}/results`}
+                  className="btn btn-primary btn-sm"
+                >
+                  Results
+                </Link>
                 <Link
                   to={`/assessments/join/${info.publicCode}`}
                   className="btn btn-outline-secondary btn-sm"
                 >
-                  Candidate join link
+                  Join link
                 </Link>
                 <button
                   type="button"
                   className="btn btn-outline-secondary btn-sm"
                   onClick={exportCsv}
                 >
-                  Export results
+                  Export CSV
                 </button>
                 {info.status !== "COMPLETED" && (
                   <button
                     type="button"
-                    className="btn btn-primary btn-sm"
+                    className="btn btn-danger btn-sm"
                     onClick={() => setShowEndModal(true)}
                   >
                     End assessment
@@ -226,55 +391,86 @@ export default function HostDashboard() {
               </div>
             </div>
 
-          <div className="asmt-stats">
-            <div className="asmt-stat">
-              <strong>{stats?.invited ?? 0}</strong>
-              <span>Invited</span>
+            {/* Stats */}
+            <div className="asmt-stats">
+              <div className="asmt-stat">
+                <div className="asmt-stat-icon">👥</div>
+                <strong>{stats?.invited ?? 0}</strong>
+                <span>Invited</span>
+              </div>
+              <div className="asmt-stat">
+                <div className="asmt-stat-icon">✅</div>
+                <strong>{stats?.registered ?? 0}</strong>
+                <span>Registered</span>
+              </div>
+              <div className="asmt-stat">
+                <div className="asmt-stat-icon">⏳</div>
+                <strong>{stats?.waiting ?? 0}</strong>
+                <span>Waiting</span>
+              </div>
+              <div className="asmt-stat">
+                <div className="asmt-stat-icon">📝</div>
+                <strong>{stats?.inProgress ?? 0}</strong>
+                <span>In progress</span>
+              </div>
+              <div className="asmt-stat">
+                <div className="asmt-stat-icon">📤</div>
+                <strong>{stats?.submitted ?? 0}</strong>
+                <span>Submitted</span>
+              </div>
+              <div className="asmt-stat">
+                <div className="asmt-stat-icon">🚫</div>
+                <strong>{stats?.disqualified ?? 0}</strong>
+                <span>Disqualified</span>
+              </div>
+              <div className="asmt-stat">
+                <div className="asmt-stat-icon">📊</div>
+                <strong>{stats?.totalSubmissions ?? 0}</strong>
+                <span>Submissions</span>
+              </div>
+              <div className="asmt-stat">
+                <div className="asmt-stat-icon">⚠️</div>
+                <strong>{stats?.totalViolations ?? 0}</strong>
+                <span>Violations</span>
+              </div>
             </div>
-            <div className="asmt-stat">
-              <strong>{stats?.registered ?? 0}</strong>
-              <span>Registered</span>
-            </div>
-            <div className="asmt-stat">
-              <strong>{stats?.waiting ?? 0}</strong>
-              <span>Waiting</span>
-            </div>
-            <div className="asmt-stat">
-              <strong>{stats?.inProgress ?? 0}</strong>
-              <span>In progress</span>
-            </div>
-            <div className="asmt-stat">
-              <strong>{stats?.submitted ?? 0}</strong>
-              <span>Submitted</span>
-            </div>
-            <div className="asmt-stat">
-              <strong>{stats?.disqualified ?? 0}</strong>
-              <span>Disqualified</span>
-            </div>
-            <div className="asmt-stat">
-              <strong>{stats?.totalSubmissions ?? 0}</strong>
-              <span>Submissions</span>
-            </div>
-            <div className="asmt-stat">
-              <strong>{stats?.totalViolations ?? 0}</strong>
-              <span>Violations</span>
-            </div>
-          </div>
 
-          <section className="asmt-form-section" style={{ marginBottom: 18 }}>
-            <h2>Invite participants</h2>
+          <section className="asmt-form-section asmt-invite-section" style={{ marginBottom: 18 }}>
+            <h2><span className="asmt-section-icon">📧</span>Invite participants</h2>
             <p className="text-muted" style={{ marginTop: 0, fontSize: 14 }}>
-              Each email gets a unique secret code. Codes are never shared across
-              candidates.
+              Each email gets a unique secret code. Codes are never shared across candidates.
             </p>
-            <textarea
-              className="form-control"
-              rows={6}
-              placeholder={"abc@gmail.com\nxyz@gmail.com\ntest@gmail.com"}
-              value={emails}
-              onChange={(e) => setEmails(e.target.value)}
-            />
-            <label style={{ display: "flex", gap: 8, marginTop: 10, fontSize: 14 }}>
+            {emailInputs.map((email, i) => (
+              <div key={i} className="asmt-invite-email-row">
+                <input
+                  className="form-control"
+                  type="email"
+                  placeholder={`Email ${i + 1}`}
+                  value={email}
+                  onChange={(e) => updateEmail(i, e.target.value)}
+                />
+                {emailInputs.length > 1 && (
+                  <button type="button" className="btn-remove" onClick={() => removeEmail(i)} title="Remove">×</button>
+                )}
+              </div>
+            ))}
+            <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+              <button type="button" className="btn btn-outline-secondary btn-sm" onClick={addEmailRow}>
+                + Add another
+              </button>
+              <span style={{ color: "var(--text-muted)", fontSize: "var(--text-xs)" }}>or</span>
+              <input
+                type="file"
+                accept=".csv"
+                id="csv-upload"
+                style={{ display: "none" }}
+                onChange={(e) => { handleCsvUpload(e.target.files?.[0]); e.target.value = ""; }}
+              />
+              <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => document.getElementById("csv-upload").click()}>
+                📄 Upload CSV
+              </button>
+            </div>
+            <label style={{ display: "flex", gap: 8, marginTop: 12, fontSize: 14, alignItems: "center" }}>
               <input
                 type="checkbox"
                 checked={sendEmail}
@@ -284,8 +480,8 @@ export default function HostDashboard() {
             </label>
             <button
               type="button"
-              className="btn btn-primary btn-sm"
-              style={{ marginTop: 12 }}
+              className="btn btn-primary"
+              style={{ marginTop: 16 }}
               onClick={invite}
               disabled={inviting}
             >
@@ -321,45 +517,19 @@ export default function HostDashboard() {
           </section>
 
           <section className="asmt-form-section" style={{ marginBottom: 18 }}>
-            <h2>Problems</h2>
-            <ul style={{ margin: "0 0 12px", paddingLeft: 18 }}>
-              {(detail.problems || []).map((p) => (
-                <li key={p.problemId} style={{ marginBottom: 6 }}>
-                  {p.title} ({p.points} pts){" "}
-                  <button
-                    type="button"
-                    className="btn btn-outline-secondary btn-sm"
-                    onClick={() => {
-                      setRemoveTarget(p);
-                      setShowRemoveModal(true);
-                    }}
-                  >
-                    Remove
-                  </button>
-                </li>
-              ))}
-              {!detail.problems?.length && (
-                <li className="text-muted">No problems yet</li>
-              )}
-            </ul>
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              <select
-                className="form-select"
-                style={{ maxWidth: 360 }}
-                value={problemId}
-                onChange={(e) => setProblemId(e.target.value)}
-              >
-                <option value="">Add problem…</option>
-                {allProblems.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.title}
-                  </option>
-                ))}
-              </select>
-              <button type="button" className="btn btn-outline-secondary btn-sm" onClick={addProblem}>
-                Add
-              </button>
-            </div>
+            <AssessmentProblemManager
+              libraryProblems={allProblems}
+              mode="host"
+              assessmentId={id}
+              linkedProblems={detail?.problems || []}
+              onAddLibrary={addLibraryProblems}
+              onRemoveLinked={removeLinkedProblem}
+              onReorderLinked={reorderLinkedProblems}
+              onAddCustom={addCustomProblem}
+              onUpdateCustom={updateCustomProblem}
+              onLoadCustomForEdit={loadCustomForEdit}
+              busy={busy}
+            />
           </section>
 
           <section className="asmt-form-section" style={{ marginBottom: 18 }}>
@@ -400,8 +570,12 @@ export default function HostDashboard() {
                   ))}
                   {!detail.participants?.length && (
                     <tr>
-                      <td colSpan={8} className="text-muted">
-                        No participants yet
+                      <td colSpan={8}>
+                        <div className="asmt-empty">
+                          <div className="asmt-empty-icon">👥</div>
+                          <h3 className="asmt-empty-title">No participants yet</h3>
+                          <p className="asmt-empty-text">Invite candidates above to get started.</p>
+                        </div>
                       </td>
                     </tr>
                   )}
@@ -455,8 +629,12 @@ export default function HostDashboard() {
                   ))}
                   {!leaderboard.length && (
                     <tr>
-                      <td colSpan={7} className="text-muted">
-                        Leaderboard empty — waiting for submissions
+                      <td colSpan={7}>
+                        <div className="asmt-empty">
+                          <div className="asmt-empty-icon">🏆</div>
+                          <h3 className="asmt-empty-title">Leaderboard empty</h3>
+                          <p className="asmt-empty-text">Waiting for participants to submit solutions.</p>
+                        </div>
                       </td>
                     </tr>
                   )}
@@ -516,22 +694,6 @@ export default function HostDashboard() {
           end();
         }}
         onCancel={() => setShowEndModal(false)}
-      />
-      <ConfirmModal
-        show={showRemoveModal}
-        title="Remove problem"
-        message={
-          removeTarget
-            ? `Remove "${removeTarget.title}" from this assessment?`
-            : ""
-        }
-        confirmLabel="Remove"
-        confirmVariant="danger"
-        onConfirm={confirmRemoveProblem}
-        onCancel={() => {
-          setShowRemoveModal(false);
-          setRemoveTarget(null);
-        }}
       />
     </>
   );

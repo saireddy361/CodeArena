@@ -2,6 +2,7 @@ package com.psdp.backend.assessment.dto;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 import com.psdp.backend.entity.SubmissionStatus;
 
@@ -247,6 +248,27 @@ public final class AssessmentDtos {
         private LocalDateTime registeredAt;
         private LocalDateTime finishedAt;
         private Integer rank;
+        private Boolean shortlisted;
+        private LocalDateTime shortlistedAt;
+        private Boolean shortlistEmailSent;
+        private Integer submissionCount;
+        private List<ProblemResultDto> problemResults;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Builder
+    public static class ProblemResultDto {
+        private Long problemId;
+        private String title;
+        private String difficulty;
+        private Integer points;
+        private Integer passed;
+        private Integer total;
+        private SubmissionStatus bestStatus;
+        private Integer attempts;
+        private Boolean solved;
     }
 
     @Data
@@ -362,6 +384,32 @@ public final class AssessmentDtos {
     public static class AddProblemsRequest {
         private List<Long> problemIds;
         private List<Integer> points;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Builder
+    public static class ReorderProblemsRequest {
+        private List<Long> problemIds;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Builder
+    public static class ShortlistRequest {
+        private List<Long> participantIds;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Builder
+    public static class ShortlistResult {
+        private int shortlisted;
+        private int emailsSent;
+        private List<String> failedEmails;
     }
 
     @Data

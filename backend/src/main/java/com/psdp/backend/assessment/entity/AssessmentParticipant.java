@@ -106,4 +106,12 @@ public class AssessmentParticipant {
 
     @CreationTimestamp
     private LocalDateTime registeredAt;
+
+    @Builder.Default
+    private Boolean shortlisted = false;
+
+    private LocalDateTime shortlistedAt;
+
+    @Builder.Default
+    private Boolean shortlistEmailSent = false;
 }

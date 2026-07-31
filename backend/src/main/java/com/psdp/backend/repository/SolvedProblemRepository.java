@@ -34,4 +34,10 @@ public interface SolvedProblemRepository extends JpaRepository<SolvedProblem, Lo
         WHERE sp.language = :language
         """)
     List<SolvedProblem> findByLanguage(@Param("language") String language);
+
+    @Query("SELECT COUNT(sp) FROM SolvedProblem sp WHERE sp.user.id = :userId AND LOWER(sp.language) = :language")
+    long countByUserIdAndLanguage(@Param("userId") Long userId, @Param("language") String language);
+
+    @Query("SELECT COUNT(sp) FROM SolvedProblem sp WHERE sp.user.id = :userId AND sp.problem.difficulty = 'HARD'")
+    long countByUserIdAndProblemDifficultyHard(@Param("userId") Long userId);
 }

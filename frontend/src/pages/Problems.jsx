@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import api from "../api/axios";
 import { Link } from "react-router-dom";
 import Navbar from "../components/Navbar";
@@ -7,6 +8,7 @@ import SearchBar from "../components/SearchBar";
 import FilterBar from "../components/FilterBar";
 
 function Problems() {
+  const { t } = useTranslation();
   const [problems, setProblems] = useState([]);
   const [search, setSearch] = useState("");
   const [difficulty, setDifficulty] = useState("ALL");
@@ -78,33 +80,31 @@ function Problems() {
       <div className="page-shell page-shell-fixed">
         <Sidebar />
         <div className="page-content problems-page">
-          <div className="problems-page-header">
-            <h1 className="page-title">Programming Problems</h1>
-            <p className="page-subtitle">
-              Search by ID, title, or topic. Filter by difficulty and status.
-            </p>
+          <div className="problems-page-header page-header">
+            <h1 className="page-title">{t("problems.title")}</h1>
+            <p className="page-subtitle">{t("problems.subtitle")}</p>
 
             <div className="problems-filters">
               <SearchBar
                 value={search}
                 onChange={setSearch}
-                placeholder="Search by ID, title, or topic..."
+                placeholder={t("problems.search_placeholder")}
               />
               <FilterBar
                 value={difficulty}
                 onChange={setDifficulty}
                 options={[
-                  { value: "ALL", label: "All Difficulty" },
-                  { value: "EASY", label: "Easy" },
-                  { value: "MEDIUM", label: "Medium" },
-                  { value: "HARD", label: "Hard" },
+                  { value: "ALL", label: t("admin.all_difficulties") },
+                  { value: "EASY", label: t("problems.easy") },
+                  { value: "MEDIUM", label: t("problems.medium") },
+                  { value: "HARD", label: t("problems.hard") },
                 ]}
               />
               <FilterBar
                 value={topic}
                 onChange={setTopic}
                 options={[
-                  { value: "ALL", label: "All Topics" },
+                  { value: "ALL", label: t("admin.all_topics") },
                   ...allTopics.map((t) => ({ value: t, label: t })),
                 ]}
               />
@@ -112,9 +112,9 @@ function Problems() {
                 value={status}
                 onChange={setStatus}
                 options={[
-                  { value: "ALL", label: "All Status" },
-                  { value: "SOLVED", label: "Solved" },
-                  { value: "UNSOLVED", label: "Unsolved" },
+                  { value: "ALL", label: t("admin.all_statuses") },
+                  { value: "SOLVED", label: t("problems.solved") },
+                  { value: "UNSOLVED", label: t("problems.unsolved") },
                 ]}
               />
             </div>
@@ -125,14 +125,14 @@ function Problems() {
               <table className="table table-hover align-middle problems-table">
                 <thead>
                   <tr>
-                    <th>ID</th>
-                    <th>Title</th>
-                    <th>Difficulty</th>
-                    <th>XP</th>
-                    <th>Topics</th>
-                    <th>Acceptance</th>
-                    <th>Status</th>
-                    <th>Action</th>
+                    <th>{t("problems.id_col")}</th>
+                    <th>{t("problems.title_col")}</th>
+                    <th>{t("problems.difficulty")}</th>
+                    <th>{t("problems.xp")}</th>
+                    <th>{t("problems.topics")}</th>
+                    <th>{t("problems.acceptance")}</th>
+                    <th>{t("problems.status")}</th>
+                    <th>{t("problems.action")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -172,9 +172,9 @@ function Problems() {
                       </td>
                       <td>
                         {problem.solved ? (
-                          <span className="badge badge-success">Solved</span>
+                          <span className="badge badge-success">{t("problems.solved")}</span>
                         ) : (
-                          <span className="badge badge-muted">Todo</span>
+                          <span className="badge badge-muted">{t("problems.todo")}</span>
                         )}
                       </td>
                       <td>
@@ -182,7 +182,7 @@ function Problems() {
                           to={`/problems/${problem.id}`}
                           className="btn btn-primary btn-sm"
                         >
-                          Solve
+                          {t("problems.solve")}
                         </Link>
                       </td>
                     </tr>
@@ -191,7 +191,7 @@ function Problems() {
               </table>
               {filtered.length === 0 && (
                 <p className="text-center text-muted mt-3 mb-3">
-                  No problems match.
+                  {t("problems.no_match")}
                 </p>
               )}
             </div>

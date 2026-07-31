@@ -8,11 +8,17 @@ import ProblemDetails from "./pages/ProblemDetails";
 import Submissions from "./pages/Submissions";
 import Leaderboard from "./pages/Leaderboard";
 import Profile from "./pages/Profile";
+import SkillPathDetail from "./pages/SkillPathDetail";
+import VerifyCertificate from "./pages/VerifyCertificate";
+import CertificatePreview from "./pages/CertificatePreview";
 import ForgotPassword from "./pages/ForgotPassword";
 import AdminDashboard from "./pages/AdminDashboard";
 import ManageProblems from "./pages/ManageProblems";
 import ManageUsers from "./pages/ManageUsers";
 import ManageSubmissions from "./pages/ManageSubmissions";
+import AdminCertifications from "./pages/AdminCertifications";
+import AdminCertificationAnalytics from "./pages/AdminCertificationAnalytics";
+import AdminCertificateAssets from "./pages/AdminCertificateAssets";
 import Sandbox from "./pages/Sandbox";
 import Assessments from "./pages/assessment/Assessments";
 import CreateAssessment from "./pages/assessment/CreateAssessment";
@@ -21,6 +27,8 @@ import JoinAssessment from "./pages/assessment/JoinAssessment";
 import WaitingRoom from "./pages/assessment/WaitingRoom";
 import AssessmentArena from "./pages/assessment/AssessmentArena";
 import AssessmentResults from "./pages/assessment/AssessmentResults";
+import ResultsDashboard from "./pages/assessment/ResultsDashboard";
+import ManageAssessmentProblems from "./pages/assessment/ManageAssessmentProblems";
 import ProtectedRoute from "./components/ProtectedRoute";
 
 function App() {
@@ -30,6 +38,7 @@ function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/verify/:certificateId" element={<VerifyCertificate />} />
 
       {/* Guest assessment flow — no CodeArena account */}
       <Route path="/assessments/join" element={<JoinAssessment />} />
@@ -79,6 +88,22 @@ function App() {
         }
       />
       <Route
+        path="/assessments/:id/problems"
+        element={
+          <ProtectedRoute>
+            <ManageAssessmentProblems />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/assessments/:id/results"
+        element={
+          <ProtectedRoute>
+            <ResultsDashboard />
+          </ProtectedRoute>
+        }
+      />
+      <Route
         path="/problems"
         element={
           <ProtectedRoute>
@@ -118,6 +143,22 @@ function App() {
           </ProtectedRoute>
         }
       />
+      <Route
+        path="/skill-path/:pathName"
+        element={
+          <ProtectedRoute>
+            <SkillPathDetail />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/certificate/:certificateId"
+        element={
+          <ProtectedRoute>
+            <CertificatePreview />
+          </ProtectedRoute>
+        }
+      />
 
       <Route
         path="/admin"
@@ -148,6 +189,30 @@ function App() {
         element={
           <ProtectedRoute role="ADMIN">
             <ManageSubmissions />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/certifications"
+        element={
+          <ProtectedRoute role="ADMIN">
+            <AdminCertifications />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/certifications/analytics"
+        element={
+          <ProtectedRoute role="ADMIN">
+            <AdminCertificationAnalytics />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/certificates/assets"
+        element={
+          <ProtectedRoute role="ADMIN">
+            <AdminCertificateAssets />
           </ProtectedRoute>
         }
       />

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { FiEye, FiEyeOff, FiMail, FiShield } from "react-icons/fi";
 import api from "../../api/axios";
 import { notify } from "../../utils/notify";
@@ -8,6 +9,7 @@ import GoogleAuthButton from "./GoogleAuthButton";
 const OTP_LENGTH = 6;
 
 export default function RegisterForm() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -37,42 +39,42 @@ export default function RegisterForm() {
   };
 
   const strength = Object.values(passwordChecks).filter(Boolean).length * 20;
-  const strengthText = strength < 40 ? "Weak" : strength < 80 ? "Medium" : "Strong";
+  const strengthText = strength < 40 ? t("auth.strength_weak") : strength < 80 ? t("auth.strength_medium") : t("auth.strength_strong");
   const strengthClass =
     strength < 40 ? "is-weak" : strength < 80 ? "is-fair" : strength < 100 ? "is-good" : "is-strong";
 
   const validateFullName = (value) => {
-    if (!value.trim()) return "Full name is required";
-    if (value.trim().length < 2) return "Name must be at least 2 characters";
+    if (!value.trim()) return t("auth.full_name_required");
+    if (value.trim().length < 2) return t("auth.name_min_chars");
     return "";
   };
 
   const validateEmail = (value) => {
-    if (!value.trim()) return "Email is required";
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return "Enter a valid email";
+    if (!value.trim()) return t("auth.email_required");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return t("auth.valid_email");
     return "";
   };
 
   const validateOtp = (value) => {
-    if (!value) return "OTP is required";
-    if (value.length !== 6) return "Enter the 6-digit code";
-    if (!/^\d{6}$/.test(value)) return "OTP must be numeric";
+    if (!value) return t("auth.otp_required");
+    if (value.length !== 6) return t("auth.otp_length");
+    if (!/^\d{6}$/.test(value)) return t("auth.otp_numeric");
     return "";
   };
 
   const validatePassword = (value) => {
-    if (!value) return "Password is required";
-    if (!passwordChecks.length) return "At least 7 characters";
-    if (!passwordChecks.upper) return "Needs uppercase letter";
-    if (!passwordChecks.lower) return "Needs lowercase letter";
-    if (!passwordChecks.number) return "Needs a number";
-    if (!passwordChecks.special) return "Needs special character";
+    if (!value) return t("auth.password_required");
+    if (!passwordChecks.length) return t("auth.password_min_chars");
+    if (!passwordChecks.upper) return t("auth.password_upper");
+    if (!passwordChecks.lower) return t("auth.password_lower");
+    if (!passwordChecks.number) return t("auth.password_number");
+    if (!passwordChecks.special) return t("auth.password_special");
     return "";
   };
 
   const validateConfirmPassword = (value) => {
-    if (!value) return "Confirm your password";
-    if (value !== password) return "Passwords do not match";
+    if (!value) return t("auth.confirm_password_required");
+    if (value !== password) return t("auth.passwords_mismatch");
     return "";
   };
 
@@ -99,14 +101,14 @@ export default function RegisterForm() {
         email: email.trim().toLowerCase(),
         purpose: "REGISTER",
       });
-      notify.success(res.data.message || "OTP sent successfully!");
+      notify.success(res.data.message || t("messages.otp_sent"));
       setOtpSent(true);
       setTimer(60);
       setOtpDigits(Array(OTP_LENGTH).fill(""));
       setOtp("");
       setOtpError("");
     } catch (err) {
-      notify.error(err.response?.data?.message || err.response?.data || "Failed to send OTP");
+      notify.error(err.response?.data?.message || err.response?.data || t("messages.otp_failed"));
     } finally {
       setLoading(false);
     }
@@ -126,13 +128,13 @@ export default function RegisterForm() {
         purpose: "REGISTER",
       });
       if (res.data?.success === false) {
-        notify.error(res.data.message || "Invalid OTP");
+        notify.error(res.data.message || t("messages.invalid_otp"));
         return;
       }
-      notify.success(res.data.message || "Email verified!");
+      notify.success(res.data.message || t("messages.otp_verified"));
       setOtpVerified(true);
     } catch (err) {
-      notify.error(err.response?.data?.message || "Invalid OTP");
+      notify.error(err.response?.data?.message || t("messages.invalid_otp"));
     } finally {
       setLoading(false);
     }
@@ -155,11 +157,11 @@ export default function RegisterForm() {
       const msg =
         typeof res.data === "string"
           ? res.data
-          : res.data?.message || "Registration successful!";
+          : res.data?.message || t("messages.registration_success");
       notify.success(msg);
       navigate("/login");
     } catch (err) {
-      notify.error(err.response?.data?.message || err.response?.data || "Registration failed");
+      notify.error(err.response?.data?.message || err.response?.data || t("messages.registration_failed"));
     } finally {
       setLoading(false);
     }
@@ -220,17 +222,17 @@ export default function RegisterForm() {
       <div className="auth-brand">
         <h1 className="auth-title">
           {otpVerified
-            ? "Set your password"
+            ? t("auth.set_password")
             : otpSent
-              ? "Verify your email"
-              : "Create account"}
+              ? t("auth.verify_email")
+              : t("auth.create_account")}
         </h1>
         <p className="auth-sub">
           {otpVerified
-            ? "Choose a strong password to complete registration."
+            ? t("auth.choose_password")
             : otpSent
-              ? `Enter the 6-digit code sent to ${email}`
-              : "Start solving coding challenges today."}
+              ? t("auth.we_sent_otp_to", { email })
+              : t("auth.start_solving")}
         </p>
       </div>
 
@@ -238,7 +240,7 @@ export default function RegisterForm() {
         <>
           <GoogleAuthButton mode="register" />
           <div className="auth-divider">
-            <span>or</span>
+            <span>{t("auth.or")}</span>
           </div>
         </>
       )}
@@ -261,7 +263,7 @@ export default function RegisterForm() {
                 required
                 autoComplete="name"
               />
-              <label htmlFor="reg-fullname">Full name</label>
+              <label htmlFor="reg-fullname">{t("auth.full_name")}</label>
               {fullNameError && <span className="input-error">{fullNameError}</span>}
             </div>
           </div>
@@ -282,7 +284,7 @@ export default function RegisterForm() {
                 required
                 autoComplete="email"
               />
-              <label htmlFor="reg-email">Email address</label>
+              <label htmlFor="reg-email">{t("auth.email")}</label>
               {emailError && <span className="input-error">{emailError}</span>}
             </div>
           </div>
@@ -293,7 +295,7 @@ export default function RegisterForm() {
             onClick={sendOTP}
             disabled={loading}
           >
-            <span>{loading ? "Sending…" : "Continue"}</span>
+            <span>{loading ? t("auth.sending") : t("auth.continue")}</span>
             {loading && <span className="spinner" aria-hidden="true" />}
           </button>
         </>
@@ -306,7 +308,7 @@ export default function RegisterForm() {
               <FiShield size={24} />
             </div>
             <p className="auth-sub" style={{ margin: 0 }}>
-              We sent a verification code to <strong>{email}</strong>
+              {t("auth.we_sent_otp_to", { email })}
             </p>
           </div>
 
@@ -314,7 +316,7 @@ export default function RegisterForm() {
             <div
               className="auth-otp-boxes"
               role="group"
-              aria-label="One-time password"
+              aria-label={t("auth.otp_required")}
               onPaste={handleOtpPaste}
             >
               {otpDigits.map((digit, i) => (
@@ -331,7 +333,7 @@ export default function RegisterForm() {
                   value={digit}
                   onChange={(e) => handleOtpChange(i, e.target.value)}
                   onKeyDown={(e) => handleOtpKeyDown(i, e)}
-                  aria-label={`Digit ${i + 1}`}
+                  aria-label={`${t("auth.otp_required")} ${i + 1}`}
                 />
               ))}
             </div>
@@ -344,15 +346,23 @@ export default function RegisterForm() {
             onClick={verifyOTP}
             disabled={loading || otpDigits.join("").length !== 6}
           >
-            <span>{loading ? "Verifying…" : "Verify"}</span>
+            <span>{loading ? t("auth.verifying") : t("auth.verify_code")}</span>
             {loading && <span className="spinner" aria-hidden="true" />}
           </button>
 
-          <div className="auth-timer">
+          <div className={`auth-timer ${timer <= 0 ? "is-expired" : ""}`}>
             {timer > 0 ? (
-              <small>
-                Resend OTP in <strong>{formatTimer(timer)}</strong>
-              </small>
+              <>
+                <div className="auth-timer-bar" aria-hidden>
+                  <div
+                    className="auth-timer-bar-fill"
+                    style={{ width: `${Math.max(0, (timer / 60) * 100)}%` }}
+                  />
+                </div>
+                <small>
+                  {t("auth.resend_code_in", { time: formatTimer(timer) })}
+                </small>
+              </>
             ) : (
               <button
                 type="button"
@@ -360,7 +370,7 @@ export default function RegisterForm() {
                 onClick={sendOTP}
                 disabled={loading}
               >
-                Resend OTP
+                {t("auth.resend_code")}
               </button>
             )}
           </div>
@@ -375,16 +385,16 @@ export default function RegisterForm() {
               setOtpError("");
             }}
           >
-            <FiMail size={14} style={{ marginRight: 6, verticalAlign: "-2px" }} aria-hidden />
-            Change email
+            <FiMail size={14} aria-hidden />
+            {t("auth.change_email")}
           </button>
         </>
       )}
 
       {otpVerified && (
         <>
-          <div className="auth-success-banner">
-            <p>✓ Email verified successfully</p>
+          <div className="auth-success-banner" role="status">
+            <p>{t("auth.otp_verified_banner")}</p>
           </div>
 
           <div className="auth-field">
@@ -402,29 +412,29 @@ export default function RegisterForm() {
                 onBlur={handlePasswordBlur}
                 autoComplete="new-password"
               />
-              <label htmlFor="reg-password">Password</label>
+              <label htmlFor="reg-password">{t("auth.password")}</label>
               <button
                 type="button"
                 className="auth-toggle-pw"
                 onClick={() => setShowPassword(!showPassword)}
-                aria-label={showPassword ? "Hide password" : "Show password"}
+                aria-label={showPassword ? t("auth.hide_password") : t("auth.show_password")}
               >
                 {showPassword ? <FiEyeOff size={18} aria-hidden /> : <FiEye size={18} aria-hidden />}
               </button>
             </div>
             {passwordError && <span className="auth-field-hint is-error">{passwordError}</span>}
 
-            <div className="auth-strength" aria-label={`Password strength: ${strengthText}`}>
+            <div className="auth-strength" aria-label={`${t("auth.strength_weak")}: ${strengthText}`}>
               <div className={`auth-strength-bar ${strengthClass}`} style={{ width: `${strength}%` }} />
               <span className="auth-strength-label">{strengthText}</span>
             </div>
 
             <ul className="auth-pw-checks">
-              <li className={passwordChecks.length ? "is-ok" : ""}>Minimum 7 characters</li>
-              <li className={passwordChecks.upper ? "is-ok" : ""}>Uppercase letter</li>
-              <li className={passwordChecks.lower ? "is-ok" : ""}>Lowercase letter</li>
-              <li className={passwordChecks.number ? "is-ok" : ""}>Number</li>
-              <li className={passwordChecks.special ? "is-ok" : ""}>Special character</li>
+              <li className={passwordChecks.length ? "is-ok" : ""}>{t("auth.min_7_chars")}</li>
+              <li className={passwordChecks.upper ? "is-ok" : ""}>{t("auth.uppercase_letter")}</li>
+              <li className={passwordChecks.lower ? "is-ok" : ""}>{t("auth.lowercase_letter")}</li>
+              <li className={passwordChecks.number ? "is-ok" : ""}>{t("auth.has_number")}</li>
+              <li className={passwordChecks.special ? "is-ok" : ""}>{t("auth.special_character")}</li>
             </ul>
           </div>
 
@@ -443,12 +453,12 @@ export default function RegisterForm() {
                 onBlur={handleConfirmBlur}
                 autoComplete="new-password"
               />
-              <label htmlFor="reg-confirm">Confirm password</label>
+              <label htmlFor="reg-confirm">{t("auth.confirm_password")}</label>
               <button
                 type="button"
                 className="auth-toggle-pw"
                 onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                aria-label={showConfirmPassword ? "Hide password" : "Show password"}
+                aria-label={showConfirmPassword ? t("auth.hide_password") : t("auth.show_password")}
               >
                 {showConfirmPassword ? (
                   <FiEyeOff size={18} aria-hidden />
@@ -468,14 +478,14 @@ export default function RegisterForm() {
             onClick={register}
             disabled={loading}
           >
-            <span>{loading ? "Creating account…" : "Create account"}</span>
+            <span>{loading ? t("auth.creating_account") : t("auth.create_account")}</span>
             {loading && <span className="spinner" aria-hidden="true" />}
           </button>
         </>
       )}
 
       <p className="auth-footer-link">
-        Already have an account? <Link to="/login">Sign in</Link>
+        {t("auth.have_account")} <Link to="/login">{t("auth.sign_in")}</Link>
       </p>
     </>
   );

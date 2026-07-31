@@ -9,17 +9,22 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.psdp.backend.assessment.dto.AssessmentDtos.AddProblemsRequest;
 import com.psdp.backend.assessment.dto.AssessmentDtos.AssessmentDetail;
 import com.psdp.backend.assessment.dto.AssessmentDtos.AssessmentSummary;
 import com.psdp.backend.assessment.dto.AssessmentDtos.CreateAssessmentRequest;
+import com.psdp.backend.assessment.dto.AssessmentDtos.ParticipantDto;
 import com.psdp.backend.dto.ProblemRequest;
 import com.psdp.backend.assessment.dto.AssessmentDtos.InvitationDto;
 import com.psdp.backend.assessment.dto.AssessmentDtos.InviteEmailsRequest;
 import com.psdp.backend.assessment.dto.AssessmentDtos.InviteResult;
 import com.psdp.backend.assessment.dto.AssessmentDtos.LeaderboardEntry;
+import com.psdp.backend.assessment.dto.AssessmentDtos.ReorderProblemsRequest;
+import com.psdp.backend.assessment.dto.AssessmentDtos.ShortlistRequest;
+import com.psdp.backend.assessment.dto.AssessmentDtos.ShortlistResult;
 import com.psdp.backend.assessment.dto.AssessmentDtos.UpdateAssessmentRequest;
 import com.psdp.backend.assessment.service.AssessmentService;
 import com.psdp.backend.dto.ApiResponse;
@@ -86,6 +91,27 @@ public class AssessmentController {
     public ApiResponse<Void> removeProblem(@PathVariable Long id, @PathVariable Long problemId) {
         assessmentService.removeProblem(id, problemId);
         return new ApiResponse<>(true, "Problem removed", null);
+    }
+
+    @PutMapping("/{id}/problems/reorder")
+    public ApiResponse<Void> reorderProblems(
+            @PathVariable Long id, @RequestBody ReorderProblemsRequest req) {
+        assessmentService.reorderProblems(id, req);
+        return new ApiResponse<>(true, "Problems reordered", null);
+    }
+
+    @GetMapping("/{id}/results")
+    public ApiResponse<List<ParticipantDto>> results(
+            @PathVariable Long id,
+            @RequestParam(required = false, defaultValue = "ALL") String filter) {
+        return new ApiResponse<>(true, "Results", assessmentService.results(id, filter));
+    }
+
+    @PostMapping("/{id}/shortlist")
+    public ApiResponse<ShortlistResult> shortlist(
+            @PathVariable Long id, @RequestBody ShortlistRequest req) {
+        return new ApiResponse<>(true, "Candidates shortlisted",
+                assessmentService.shortlistCandidates(id, req));
     }
 
     @PostMapping("/{id}/invite")

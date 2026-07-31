@@ -1,14 +1,17 @@
+import { useTranslation } from "react-i18next";
 import { FaUser } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
 import ThemeToggle from "./ThemeToggle";
+import LanguageSelector from "./LanguageSelector";
 import Logo from "./Logo";
 import "../styles/layout.css";
 
 export default function Navbar() {
+  const { t } = useTranslation();
   const name =
     localStorage.getItem("fullName") ||
     localStorage.getItem("name") ||
-    "User";
+    t("nav.user");
   const role = localStorage.getItem("role") || "USER";
   const navigate = useNavigate();
 
@@ -16,6 +19,8 @@ export default function Navbar() {
     if (role === "ADMIN") navigate("/admin");
     else navigate("/dashboard");
   };
+
+  const roleLabel = role === "ADMIN" ? t("nav.role_admin") : t("nav.role_user");
 
   return (
     <nav className="top-nav">
@@ -30,6 +35,7 @@ export default function Navbar() {
       </div>
 
       <div className="top-nav-actions">
+        <LanguageSelector />
         <ThemeToggle />
         <div className="top-nav-user" onClick={() => navigate("/profile")}>
           <div className="top-nav-avatar">
@@ -37,7 +43,7 @@ export default function Navbar() {
           </div>
           <div className="text-end">
             <h6>{name}</h6>
-            <div className="role-tag">{role}</div>
+            <div className="role-tag">{roleLabel}</div>
           </div>
         </div>
       </div>

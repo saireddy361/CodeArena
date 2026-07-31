@@ -29,9 +29,15 @@ import com.psdp.backend.util.XpUtil;
 @Service
 public class ScoringService {
 
-    public static final String BADGE_HARD_MASTER = "HARD_PROBLEM_MASTER";
+    public static final String BADGE_FIRST_SOLVED = "FIRST_SOLVED";
+    public static final String BADGE_TEN_SOLVED = "TEN_SOLVED";
     public static final String BADGE_HUNDRED = "HUNDRED_SOLVED";
     public static final String BADGE_STREAK_7 = "SEVEN_DAY_STREAK";
+    public static final String BADGE_TEN_DAY_STREAK = "TEN_DAY_STREAK";
+    public static final String BADGE_HARD_MASTER = "HARD_PROBLEM_MASTER";
+    public static final String BADGE_TOP_PERFORMER = "TOP_PERFORMER";
+    public static final String BADGE_ASSESSMENT_WINNER = "ASSESSMENT_WINNER";
+    public static final String BADGE_FAST_SOLVER = "FAST_SOLVER";
 
     @Autowired
     private SolvedProblemRepository solvedProblemRepository;
@@ -175,10 +181,16 @@ public class ScoringService {
         long totalSolved = solvedProblemRepository.countByUserId(user.getId());
         int streak = user.getCurrentStreak() != null ? user.getCurrentStreak() : 0;
 
-        if (hardSolved >= 10) {
-            if (grantBadge(user, BADGE_HARD_MASTER, "Hard Problem Master",
-                    "Solved 10 or more Hard problems")) {
-                earned.add(BADGE_HARD_MASTER);
+        if (totalSolved >= 1) {
+            if (grantBadge(user, BADGE_FIRST_SOLVED, "First Accepted Solution",
+                    "Solved your first coding problem")) {
+                earned.add(BADGE_FIRST_SOLVED);
+            }
+        }
+        if (totalSolved >= 10) {
+            if (grantBadge(user, BADGE_TEN_SOLVED, "10 Problems Solved",
+                    "Solved 10 coding problems")) {
+                earned.add(BADGE_TEN_SOLVED);
             }
         }
         if (totalSolved >= 100) {
@@ -193,7 +205,34 @@ public class ScoringService {
                 earned.add(BADGE_STREAK_7);
             }
         }
+        if (streak >= 10) {
+            if (grantBadge(user, BADGE_TEN_DAY_STREAK, "10-Day Streak",
+                    "Solved at least one problem on 10 consecutive days")) {
+                earned.add(BADGE_TEN_DAY_STREAK);
+            }
+        }
+        if (hardSolved >= 10) {
+            if (grantBadge(user, BADGE_HARD_MASTER, "Hard Problem Master",
+                    "Solved 10 or more Hard problems")) {
+                earned.add(BADGE_HARD_MASTER);
+            }
+        }
         return earned;
+    }
+
+    public boolean grantTopPerformerBadge(User user) {
+        return grantBadge(user, BADGE_TOP_PERFORMER, "Top Performer",
+                "Ranked #1 in an assessment");
+    }
+
+    public boolean grantAssessmentWinnerBadge(User user) {
+        return grantBadge(user, BADGE_ASSESSMENT_WINNER, "Assessment Winner",
+                "Won an assessment competition");
+    }
+
+    public boolean grantFastSolverBadge(User user) {
+        return grantBadge(user, BADGE_FAST_SOLVER, "Fast Solver",
+                "Solved a problem in under 5 minutes");
     }
 
     private boolean grantBadge(User user, String code, String title, String description) {

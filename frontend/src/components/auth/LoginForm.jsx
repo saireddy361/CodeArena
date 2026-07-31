@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { FiEye, FiEyeOff } from "react-icons/fi";
 import api from "../../api/axios";
 import { notify } from "../../utils/notify";
 import GoogleAuthButton from "./GoogleAuthButton";
 
 export default function LoginForm() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -15,13 +17,13 @@ export default function LoginForm() {
   const [passwordError, setPasswordError] = useState("");
 
   const validateEmail = (value) => {
-    if (!value) return "Email is required";
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return "Enter a valid email";
+    if (!value) return t("auth.email_required");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return t("auth.valid_email");
     return "";
   };
 
   const validatePassword = (value) => {
-    if (!value) return "Password is required";
+    if (!value) return t("auth.password_required");
     return "";
   };
 
@@ -42,7 +44,7 @@ export default function LoginForm() {
       localStorage.setItem("fullName", response.data.fullName);
       localStorage.setItem("email", email);
 
-      notify.success("Welcome back!");
+      notify.success(t("messages.welcome_back"));
 
       if (response.data.role === "ADMIN") {
         navigate("/admin");
@@ -51,9 +53,9 @@ export default function LoginForm() {
       }
     } catch (err) {
       if (err.response) {
-        notify.error(err.response.data.message || "Invalid Credentials");
+        notify.error(err.response.data.message || t("messages.invalid_credentials"));
       } else {
-        notify.error("Unable to connect to the server.");
+        notify.error(t("messages.server_error"));
       }
     } finally {
       setLoading(false);
@@ -66,14 +68,14 @@ export default function LoginForm() {
   return (
     <>
       <div className="auth-brand">
-        <h1 className="auth-title">Welcome back</h1>
-        <p className="auth-sub">Sign in to continue your coding journey</p>
+        <h1 className="auth-title">{t("auth.welcome_back")}</h1>
+        <p className="auth-sub">{t("auth.sign_in_subtitle")}</p>
       </div>
 
       <GoogleAuthButton mode="login" />
 
       <div className="auth-divider">
-        <span>or</span>
+        <span>{t("auth.or")}</span>
       </div>
 
       <form onSubmit={login} noValidate>
@@ -93,7 +95,7 @@ export default function LoginForm() {
               required
               autoComplete="email"
             />
-            <label htmlFor="login-email">Email address</label>
+            <label htmlFor="login-email">{t("auth.email")}</label>
             {emailError && <span className="input-error">{emailError}</span>}
           </div>
         </div>
@@ -114,12 +116,12 @@ export default function LoginForm() {
               required
               autoComplete="current-password"
             />
-            <label htmlFor="login-password">Password</label>
+            <label htmlFor="login-password">{t("auth.password")}</label>
             <button
               type="button"
               className="auth-toggle-pw"
               onClick={() => setShowPassword(!showPassword)}
-              aria-label={showPassword ? "Hide password" : "Show password"}
+              aria-label={showPassword ? t("auth.hide_password") : t("auth.show_password")}
             >
               {showPassword ? <FiEyeOff size={18} aria-hidden /> : <FiEye size={18} aria-hidden />}
             </button>
@@ -131,7 +133,7 @@ export default function LoginForm() {
               <span />
             )}
             <Link to="/forgot-password" className="auth-forgot-link">
-              Forgot password?
+              {t("auth.forgot_password")}
             </Link>
           </div>
         </div>
@@ -141,13 +143,13 @@ export default function LoginForm() {
           className={`auth-submit ${loading ? "loading" : ""}`}
           disabled={loading}
         >
-          <span>{loading ? "Signing in…" : "Sign In"}</span>
+          <span>{loading ? t("auth.signing_in") : t("auth.sign_in")}</span>
           {loading && <span className="spinner" aria-hidden="true" />}
         </button>
       </form>
 
       <p className="auth-footer-link">
-        Don&apos;t have an account? <Link to="/register">Create account</Link>
+        {t("auth.no_account")} <Link to="/register">{t("auth.create_account")}</Link>
       </p>
     </>
   );

@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import Logo from "../components/Logo";
 import ThemeToggle from "../components/ThemeToggle";
+import LanguageSelector from "../components/LanguageSelector";
 import "../styles/landing.css";
 import "../styles/theme.css";
 
@@ -48,45 +50,7 @@ const ICONS = {
   ),
 };
 
-const FEATURES = [
-  {
-    title: "Secure assessments",
-    desc: "Companies and colleges run invitation-only coding tests with unique secret codes per candidate.",
-    icon: ICONS.shield,
-  },
-  {
-    title: "Online judge",
-    desc: "150+ curated problems with sample and hidden cases, multi-language Judge0 evaluation.",
-    icon: ICONS.bolt,
-  },
-  {
-    title: "Live host dashboard",
-    desc: "Monitor waiting rooms, submissions, violations, and leaderboards in real time.",
-    icon: ICONS.dashboard,
-  },
-  {
-    title: "Anti-cheat engine",
-    desc: "Tab switch, blur, fullscreen exit, copy/paste, and DevTools detection with auto-submit.",
-    icon: ICONS.shieldCheck,
-  },
-  {
-    title: "Personal timers",
-    desc: "Assessment window for joining + individual duration so every candidate gets a fair countdown.",
-    icon: ICONS.clock,
-  },
-  {
-    title: "Organization branding",
-    desc: "Logo, colors, and 'Powered by CodeArena' landing pages for campus drives and hackathons.",
-    icon: ICONS.building,
-  },
-];
 
-const ORGS = [
-  { name: "Campus drives", desc: "Hire at scale with invitation-only tests." },
-  { name: "Hackathons", desc: "Timed arenas, live boards, automatic winners." },
-  { name: "Internal exams", desc: "College midterms and skill certifications." },
-  { name: "Skill certifications", desc: "Timed assessments for campus and teams." },
-];
 
 // Code lines for the editor showcase
 const CODE_LINES = [
@@ -106,9 +70,26 @@ const CODE_LINES = [
 ];
 
 export default function Landing() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [mousePos, setMousePos] = useState({ x: 0.5, y: 0.5 });
   const [authOpen, setAuthOpen] = useState(false);
+
+  const FEATURES = [
+    { title: t("home.feature_secure_title"), desc: t("home.feature_secure_desc"), icon: ICONS.shield },
+    { title: t("home.feature_judge_title"), desc: t("home.feature_judge_desc"), icon: ICONS.bolt },
+    { title: t("home.feature_dashboard_title"), desc: t("home.feature_dashboard_desc"), icon: ICONS.dashboard },
+    { title: t("home.feature_anti_cheat_title"), desc: t("home.feature_anti_cheat_desc"), icon: ICONS.shieldCheck },
+    { title: t("home.feature_timers_title"), desc: t("home.feature_timers_desc"), icon: ICONS.clock },
+    { title: t("home.feature_branding_title"), desc: t("home.feature_branding_desc"), icon: ICONS.building },
+  ];
+
+  const ORGS = [
+    { name: t("home.org_campus"), desc: t("home.org_campus_desc") },
+    { name: t("home.org_hiring"), desc: t("home.org_hiring_desc") },
+    { name: t("home.org_internal"), desc: t("home.org_internal_desc") },
+    { name: t("home.org_skill"), desc: t("home.org_skill_desc") },
+  ];
 
   useEffect(() => {
     const token = localStorage.getItem("token");
@@ -167,77 +148,68 @@ export default function Landing() {
               <Logo size={36} showWordmark wordmarkSize="md" />
             </Link>
             <nav className="landing-nav-links" aria-label="Primary">
-              <a href="#features">Features</a>
-              <a href="#organizations">Organizations</a>
-              <a href="#assessments">Assessments</a>
-              <a href="#leaderboard">Leaderboard</a>
-              <a href="#about">About</a>
+              <a href="#features">{t("home.nav_features")}</a>
+              <a href="#organizations">{t("home.nav_organizations")}</a>
+              <a href="#assessments">{t("nav.assessments")}</a>
+              <a href="#leaderboard">{t("nav.leaderboard")}</a>
+              <a href="#about">{t("home.nav_about")}</a>
             </nav>
             <div className="landing-nav-actions">
+              <LanguageSelector />
               <ThemeToggle />
               <Link to="/login" className="btn btn-secondary btn-sm landing-nav-login" onClick={(e) => handleAuthClick("/login")}>
-                Login
+                {t("nav.login")}
               </Link>
               <Link to="/register" className="btn btn-primary landing-nav-cta" onClick={(e) => handleAuthClick("/register")}>
-                Get Started
+                {t("home.get_started")}
               </Link>
             </div>
           </header>
 
           <section className="landing-hero">
             <div className="landing-hero-copy">
-              <span className="landing-badge">AI-Powered Coding Assessment Platform</span>
+              <span className="landing-badge">{t("home.hero_badge")}</span>
               <h1>
-                <span className="hero-line" style={{ "--line-index": 1 }}>Build.</span>
-                <span className="hero-line" style={{ "--line-index": 2 }}>Compete.</span>
+                <span className="hero-line" style={{ "--line-index": 1 }}>{t("home.hero_line_1")}</span>
+                <span className="hero-line" style={{ "--line-index": 2 }}>{t("home.hero_line_2")}</span>
                 <span className="hero-line" style={{ "--line-index": 3 }}>
-                  <span className="landing-gradient-text">Get Hired.</span>
+                  <span className="landing-gradient-text">{t("home.hero_line_3")}</span>
                 </span>
               </h1>
-              <p className="landing-hero-lead">
-                CodeArena is a complete coding assessment platform for companies,
-                colleges, and organizations — secure invitations, automatic
-                evaluation, live monitoring, anti-cheating, AI code review, and leaderboards.
-              </p>
+              <p className="landing-hero-lead">{t("home.hero_desc")}</p>
               <div className="landing-hero-cta">
-                <Link to="/register" className="btn btn-primary btn-xl" onClick={(e) => handleAuthClick("/register")}>
-                  Get Started free
+                <Link to="/register" className="btn btn-primary btn-xl landing-cta-primary" onClick={(e) => handleAuthClick("/register")}>
+                  {t("home.get_started")}
                 </Link>
                 <Link to="/login" className="btn btn-secondary btn-lg" onClick={(e) => handleAuthClick("/login")}>
-                  Login
+                  {t("nav.login")}
                 </Link>
                 <Link to="/assessments/join" className="btn btn-ghost" onClick={(e) => handleAuthClick("/assessments/join")}>
-                  Join assessment
+                  {t("home.join_assessment")}
                 </Link>
               </div>
               <div className="landing-hero-stats">
                 <div className="landing-stat">
                   <strong>1,200+</strong>
-                  <span>Problems</span>
+                  <span>{t("home.stat_problems")}</span>
                 </div>
                 <div className="landing-stat">
                   <strong>12</strong>
-                  <span>Languages</span>
+                  <span>{t("home.stat_languages")}</span>
                 </div>
                 <div className="landing-stat">
                   <strong>94%</strong>
-                  <span>Accept rate</span>
+                  <span>{t("home.stat_accept_rate")}</span>
                 </div>
                 <div className="landing-stat">
                   <strong>Judge0</strong>
-                  <span>Online</span>
+                  <span>{t("home.stat_judge0")}</span>
                 </div>
               </div>
               <ul className="landing-hero-meta">
-                <li>
-                  <strong>Guests welcome</strong> — no account needed
-                </li>
-                <li>
-                  <strong>Personal timers</strong> per candidate
-                </li>
-                <li>
-                  <strong>AI code review</strong> on every submission
-                </li>
+                <li>{t("home.guests_welcome")}</li>
+                <li>{t("home.personal_timers")}</li>
+                <li>{t("home.ai_review")}</li>
               </ul>
             </div>
 
@@ -298,7 +270,7 @@ export default function Landing() {
                       <span className="stat"><strong>14.2 MB</strong></span>
                     </div>
                     <div className="status-right">
-                      <span className="contest-timer">⏱ 42:17</span>
+                      <span className="session-timer">⏱ 42:17</span>
                     </div>
                   </div>
                 </div>
@@ -314,10 +286,10 @@ export default function Landing() {
                     <p>Clean one-pass solution. Consider edge cases for empty arrays.</p>
                     <div className="landing-float-score">Score 9.2 / 10</div>
                   </div>
-                  <div className="landing-float-card landing-float-contest">
-                    <span className="landing-float-kicker">Weekly Contest #48</span>
-                    <p>Rank <strong>#124</strong></p>
-                    <small>Rating 1895 · +42</small>
+                  <div className="landing-float-card landing-float-practice">
+                    <span className="landing-float-kicker">Practice Problems</span>
+                    <p><strong>1,284</strong> solved</p>
+                    <small>94% success rate · 12 languages</small>
                   </div>
                   <div className="landing-float-card landing-float-judge">
                     <span className="landing-float-dot" />
@@ -326,6 +298,16 @@ export default function Landing() {
                       <small>All systems operational</small>
                     </div>
                   </div>
+                  <div className="landing-float-card landing-float-assess">
+                    <span className="landing-float-kicker">Assessments</span>
+                    <p>Invitation-only hiring tests</p>
+                    <small>Live host monitoring</small>
+                  </div>
+                  <div className="landing-float-card landing-float-metrics">
+                    <span className="landing-float-kicker">Runtime · Memory</span>
+                    <p><strong>35 ms</strong> · <strong>14.2 MB</strong></p>
+                    <small>Success rate 94%</small>
+                  </div>
                 </div>
               </div>
             </div>
@@ -333,11 +315,8 @@ export default function Landing() {
 
           <section id="features" className="landing-section">
             <div className="landing-section-head">
-              <h2>Everything for professional assessments</h2>
-              <p>
-                From invitation email to winners podium — one secure Assessment
-                Arena module.
-              </p>
+              <h2>{t("home.features_heading")}</h2>
+              <p>{t("home.features_desc")}</p>
             </div>
             <div className="landing-feature-grid">
               {FEATURES.map((f) => (
@@ -352,11 +331,8 @@ export default function Landing() {
 
           <section id="organizations" className="landing-section landing-section-alt">
             <div className="landing-section-head">
-              <h2>Built for organizations</h2>
-              <p>
-                Companies, colleges, and clubs host assessments with their logo,
-                colors, and recruitment year.
-              </p>
+              <h2>{t("home.orgs_heading")}</h2>
+              <p>{t("home.orgs_desc")}</p>
             </div>
             <div className="landing-feature-grid landing-feature-grid-4">
               {ORGS.map((o) => (
@@ -366,84 +342,68 @@ export default function Landing() {
                 </article>
               ))}
             </div>
-            <div className="landing-hero-cta" style={{ justifyContent: "center", marginTop: 28 }}>
+            <div className="landing-hero-cta landing-section-cta">
               <Link to="/register" className="btn btn-primary btn-lg" onClick={(e) => handleAuthClick("/register")}>
-                Create organization assessment
+                {t("home.create_org_assessment")}
               </Link>
             </div>
           </section>
 
           <section id="assessments" className="landing-section">
             <div className="landing-section-head">
-              <h2>Practice & Assessment Arena</h2>
-              <p>
-                Practice Module for learning. Assessment Module for hiring tests,
-                exams, and hackathons. Keep permissions clean and codebases separate.
-              </p>
+              <h2>{t("home.assess_heading")}</h2>
+              <p>{t("home.assess_desc")}</p>
             </div>
             <div className="landing-feature-grid">
               <article className="landing-feature-card card card-interactive">
-                <h3>Practice Module</h3>
-                <p>Individual coding practice, XP, streaks, and public leaderboards.</p>
+                <h3>{t("home.assess_practice_title")}</h3>
+                <p>{t("home.assess_practice_desc")}</p>
               </article>
               <article className="landing-feature-card card card-interactive">
-                <h3>Assessment Module</h3>
-                <p>
-                  Invitation-only assessments, guest join wizard, host monitoring,
-                  and results export.
-                </p>
+                <h3>{t("home.assess_module_title")}</h3>
+                <p>{t("home.assess_module_desc")}</p>
               </article>
               <article className="landing-feature-card card card-interactive">
-                <h3>Live host dashboard</h3>
-                <p>Monitor waiting rooms, submissions, and leaderboards in real time.</p>
+                <h3>{t("home.assess_dashboard_title")}</h3>
+                <p>{t("home.assess_dashboard_desc")}</p>
               </article>
             </div>
-            <div className="landing-hero-cta" style={{ justifyContent: "center", marginTop: 28 }}>
+            <div className="landing-hero-cta landing-section-cta">
               <Link to="/assessments" className="btn btn-primary btn-lg" onClick={(e) => handleAuthClick("/assessments")}>
-                Assessment Arena
+                {t("home.assess_arena")}
               </Link>
             </div>
           </section>
 
           <section id="leaderboard" className="landing-section landing-section-alt">
             <div className="landing-section-head">
-              <h2>Leaderboards that matter</h2>
-              <p>
-                Rank by score, acceptance %, runtime, and submission time. Crown top
-                1 / 3 / 5 / 10 winners automatically.
-              </p>
+              <h2>{t("home.leaderboard_heading")}</h2>
+              <p>{t("home.leaderboard_desc")}</p>
             </div>
             <div className="landing-hero-cta" style={{ justifyContent: "center" }}>
               <Link to="/leaderboard" className="btn btn-primary btn-lg" onClick={(e) => handleAuthClick("/leaderboard")}>
-                View global leaderboard
+                {t("home.view_leaderboard")}
               </Link>
             </div>
           </section>
 
           <section id="about" className="landing-section">
             <div className="landing-section-head">
-              <h2>About CodeArena</h2>
-              <p>
-                A full-stack coding skill and assessment platform — practice
-                problems and organization-grade Assessment Arena with secure
-                sessions, guest participation, AI code review, and Judge0 evaluation.
-              </p>
+              <h2>{t("home.about_heading")}</h2>
+              <p>{t("home.about_desc")}</p>
             </div>
           </section>
 
           <section className="landing-cta">
             <div className="landing-cta-inner">
-              <h2>Ready to run your next assessment?</h2>
-              <p>
-                Create a free host account, invite candidates by email, and open the
-                waiting room — no candidate accounts required.
-              </p>
+              <h2>{t("home.cta_heading")}</h2>
+              <p>{t("home.cta_desc")}</p>
               <div className="landing-hero-cta">
                 <Link to="/register" className="btn btn-primary btn-lg" onClick={(e) => handleAuthClick("/register")}>
-                  Get Started
+                  {t("home.get_started")}
                 </Link>
                 <Link to="/login" className="btn btn-secondary btn-lg" onClick={(e) => handleAuthClick("/login")}>
-                  Login
+                  {t("nav.login")}
                 </Link>
               </div>
             </div>
@@ -453,42 +413,39 @@ export default function Landing() {
             <div className="landing-footer-grid">
               <div className="landing-footer-brand-col">
                 <Logo size={28} showWordmark wordmarkSize="sm" />
-                <p>
-                  Practice problems, host secure assessments, and hire with confidence —
-                  built for developers, campuses, and engineering teams.
-                </p>
-                <span className="landing-footer-tag">Practice · Assess · Hire</span>
+                <p>{t("home.footer_desc")}</p>
+                <span className="landing-footer-tag">{t("home.footer_tag")}</span>
               </div>
               <div className="footer-column">
-                <h4>Product</h4>
-                <a href="#features">Features</a>
-                <a href="#assessments">Assessments</a>
-                <a href="#leaderboard">Leaderboard</a>
+                <h4>{t("home.footer_product_heading")}</h4>
+                <a href="#features">{t("home.nav_features")}</a>
+                <a href="#assessments">{t("nav.assessments")}</a>
+                <a href="#leaderboard">{t("nav.leaderboard")}</a>
                 <Link to="/assessments/join" onClick={(e) => handleAuthClick("/assessments/join")}>
-                  Join assessment
+                  {t("home.join_assessment")}
                 </Link>
               </div>
               <div className="footer-column">
-                <h4>Platform</h4>
-                <a href="#organizations">Organizations</a>
-                <a href="#about">About</a>
-                <Link to="/login" onClick={(e) => handleAuthClick("/login")}>Login</Link>
-                <Link to="/register" onClick={(e) => handleAuthClick("/register")}>Get started</Link>
+                <h4>{t("home.footer_platform_heading")}</h4>
+                <a href="#organizations">{t("home.nav_organizations")}</a>
+                <a href="#about">{t("home.nav_about")}</a>
+                <Link to="/login" onClick={(e) => handleAuthClick("/login")}>{t("nav.login")}</Link>
+                <Link to="/register" onClick={(e) => handleAuthClick("/register")}>{t("home.get_started")}</Link>
               </div>
               <div className="footer-column">
-                <h4>Support</h4>
+                <h4>{t("home.footer_support_heading")}</h4>
                 <Link to="/forgot-password" onClick={(e) => handleAuthClick("/forgot-password")}>
-                  Forgot password
+                  {t("home.footer_forgot_pw")}
                 </Link>
-                <a href="#about">Documentation</a>
-                <a href="mailto:support@codearena.dev">Contact</a>
+                <a href="#about">{t("home.footer_docs")}</a>
+                <a href="mailto:support@codearena.dev">{t("home.footer_contact")}</a>
               </div>
             </div>
             <div className="landing-footer-bottom">
               <p className="landing-footer-copy">
-                © {new Date().getFullYear()} CodeArena. All rights reserved.
+                © {new Date().getFullYear()} CodeArena. {t("footer.rights")}
               </p>
-              <p className="landing-footer-copy">Powered by Judge0 · AI review ready</p>
+              <p className="landing-footer-copy">{t("home.footer_powered")}</p>
             </div>
           </footer>
         </div>

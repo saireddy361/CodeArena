@@ -30,45 +30,67 @@ export default function AdminDashboard() {
 
   return (
     <Layout>
-      <div>
-        <h1 className="page-title">Admin Dashboard</h1>
-        <p className="page-subtitle">Overview of platform activity.</p>
+      <div className="user-dashboard">
+        <header className="page-header">
+          <h1 className="page-title">Admin Dashboard</h1>
+          <p className="page-subtitle">Overview of platform activity.</p>
+        </header>
 
-        <div className="stat-grid">
-          <StatCard title="Users" value={stats.users} color="primary" />
-          <StatCard title="Problems" value={stats.problems} color="success" />
-          <StatCard title="Submissions" value={stats.submissions} color="warning" />
-          <StatCard title="Accepted" value={stats.accepted} color="info" />
-          <StatCard title="Rejected" value={stats.rejected} color="error" />
-          <StatCard title="Pending" value={stats.pending} color="primary" />
-        </div>
+        <section className="stat-section" aria-label="Platform statistics">
+          <div className="stat-grid">
+            <StatCard title="Users" value={stats.users} color="primary" />
+            <StatCard title="Problems" value={stats.problems} color="success" />
+            <StatCard title="Submissions" value={stats.submissions} color="warning" />
+            <StatCard title="Accepted" value={stats.accepted} color="info" />
+            <StatCard title="Rejected" value={stats.rejected} color="error" />
+            <StatCard title="Pending" value={stats.pending} color="primary" />
+          </div>
+        </section>
 
-        <div className="d-flex gap-3" style={{ flexWrap: "wrap", marginTop: "2rem" }}>
-          <button
-            className="btn btn-primary"
-            onClick={() => navigate("/admin/problems")}
-          >
-            Manage Problems
-          </button>
-          <button
-            className="btn btn-success"
-            onClick={() => navigate("/admin/users")}
-          >
-            Manage Users
-          </button>
-          <button
-            className="btn btn-warning"
-            onClick={() => navigate("/admin/submissions")}
-          >
-            Manage Submissions
-          </button>
-          <button
-            className="btn btn-outline-secondary"
-            onClick={() => navigate("/assessments")}
-          >
-            Assessment Arena
-          </button>
-        </div>
+        <section className="section-card mt-6" aria-labelledby="admin-actions-heading">
+          <header className="section-head">
+            <h3 id="admin-actions-heading" className="section-title">
+              Quick actions
+            </h3>
+          </header>
+          <div className="section-body quick-actions">
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => navigate("/admin/problems")}
+            >
+              Manage Problems
+            </button>
+            <button
+              type="button"
+              className="btn btn-success"
+              onClick={() => navigate("/admin/users")}
+            >
+              Manage Users
+            </button>
+            <button
+              type="button"
+              className="btn btn-warning"
+              onClick={() => navigate("/admin/submissions")}
+            >
+              Manage Submissions
+            </button>
+            <button
+              type="button"
+              className="btn btn-info"
+              onClick={() => navigate("/admin/certifications")}
+            >
+              Manage Certifications
+            </button>
+            <button
+              type="button"
+              className="btn btn-outline-secondary"
+              onClick={() => navigate("/assessments")}
+            >
+              Assessment Arena
+            </button>
+          </div>
+        </section>
       </div>
     </Layout>
   );
