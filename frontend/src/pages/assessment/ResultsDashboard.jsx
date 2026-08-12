@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
 import Navbar from "../../components/Navbar";
 import Sidebar from "../../components/Sidebar";
@@ -11,18 +12,19 @@ import "../../styles/assessment.css";
 const FILTERS = ["ALL", "QUALIFIED", "REJECTED", "SHORTLISTED", "PENDING"];
 
 const STATUS_CONFIG = {
-  QUALIFIED: { label: "Qualified", cls: "badge badge-success" },
-  REJECTED: { label: "Rejected", cls: "badge badge-error" },
-  SHORTLISTED: { label: "Shortlisted", cls: "badge badge-primary" },
-  PENDING: { label: "Pending", cls: "badge badge-warning" },
-  ACCEPTED: { label: "Accepted", cls: "badge badge-success" },
-  SUBMITTED: { label: "Submitted", cls: "badge badge-info" },
-  DISQUALIFIED: { label: "Disqualified", cls: "badge badge-error" },
-  IN_PROGRESS: { label: "In Progress", cls: "badge badge-warning" },
+  QUALIFIED: { key: "status_qualified", cls: "badge badge-success" },
+  REJECTED: { key: "status_rejected", cls: "badge badge-error" },
+  SHORTLISTED: { key: "status_shortlisted", cls: "badge badge-primary" },
+  PENDING: { key: "status_pending", cls: "badge badge-warning" },
+  ACCEPTED: { key: "status_accepted", cls: "badge badge-success" },
+  SUBMITTED: { key: "status_submitted", cls: "badge badge-info" },
+  DISQUALIFIED: { key: "status_disqualified", cls: "badge badge-error" },
+  IN_PROGRESS: { key: "status_in_progress", cls: "badge badge-warning" },
 };
 
-function getStatusStyle(status) {
-  return STATUS_CONFIG[status] || { label: status || "—", cls: "badge badge-muted" };
+function getStatusStyle(status, t) {
+  const meta = STATUS_CONFIG[status] || { key: "status_unknown", cls: "badge badge-muted" };
+  return { ...meta, label: t(`assessments:${meta.key}`) };
 }
 
 function formatTime(seconds) {
@@ -33,6 +35,7 @@ function formatTime(seconds) {
 }
 
 export default function ResultsDashboard() {
+  const { t } = useTranslation();
   const { id } = useParams();
   const [detail, setDetail] = useState(null);
   const [participants, setParticipants] = useState([]);
@@ -57,7 +60,7 @@ export default function ResultsDashboard() {
 
   useEffect(() => {
     load().catch((e) =>
-      notify.error(e.response?.data?.message || "Failed to load results")
+      notify.error(e.response?.data?.message || t("assessments:results_load_failed"))
     );
     api
       .get(`/assessments/${id}`)
@@ -108,7 +111,7 @@ export default function ResultsDashboard() {
 
   const doShortlist = async () => {
     if (selected.size === 0) {
-      notify.error("Select at least one candidate");
+      notify.error(t("assessments:shortlist_select"));
       return;
     }
     try {
@@ -117,18 +120,18 @@ export default function ResultsDashboard() {
       const result = res.data?.data;
       notify.success(
         result.emailsSent > 0
-          ? `${result.shortlisted} shortlisted, ${result.emailsSent} emailed`
-          : `${result.shortlisted} shortlisted`
+          ? t("assessments:shortlisted_emailed", { count: result.shortlisted, emailed: result.emailsSent })
+          : t("assessments:shortlisted_only", { count: result.shortlisted })
       );
       if (result.failedEmails?.length) {
-        notify.error(`Failed to email: ${result.failedEmails.join(", ")}`);
+        notify.error(t("assessments:failed_to_email", { emails: result.failedEmails.join(", ") }));
       }
       setSelected(new Set());
       setSelectAll(false);
       setShowConfirmShortlist(false);
       await load();
     } catch (e) {
-      notify.error(e.response?.data?.message || "Shortlist failed");
+      notify.error(e.response?.data?.message || t("assessments:shortlist_failed"));
     } finally {
       setShortlisting(false);
     }
@@ -146,14 +149,14 @@ export default function ResultsDashboard() {
           <div className="asmt-page">
             <div className="asmt-page-head">
               <div>
-                <h1 className="page-title">Recruitment Hub</h1>
+                <h1 className="page-title">{t("assessments:results_title")}</h1>
                 {info && (
                   <p className="page-subtitle" style={{ marginBottom: 0 }}>
                     {info.name}
                     {info.organizationName ? ` · ${info.organizationName}` : ""}
                     {" · "}
                     <Link to={`/assessments/${id}/host`} style={{ color: "var(--primary)" }}>
-                      Host dashboard →
+                      {t("assessments:host_dashboard_arrow")}
                     </Link>
                   </p>
                 )}
@@ -165,7 +168,7 @@ export default function ResultsDashboard() {
                   disabled={!hasSelected || shortlisting}
                   onClick={() => setShowConfirmShortlist(true)}
                 >
-                  {shortlisting ? "Shortlisting…" : `Shortlist selected (${selected.size})`}
+                  {shortlisting ? t("assessments:shortlisting") : t("assessments:shortlist_selected", { count: selected.size })}
                 </button>
               </div>
             </div>
@@ -174,37 +177,37 @@ export default function ResultsDashboard() {
             <div className="asmt-recruit-cards">
               <div className="asmt-recruit-card card-accent-primary">
                 <div className="asmt-recruit-card-icon">👥</div>
-                <span className="asmt-recruit-card-label">Total Candidates</span>
+                <span className="asmt-recruit-card-label">{t("assessments:results_total_candidates")}</span>
                 <span className="asmt-recruit-card-value">{analytics.total}</span>
               </div>
               <div className="asmt-recruit-card card-accent-success">
                 <div className="asmt-recruit-card-icon">✅</div>
-                <span className="asmt-recruit-card-label">Qualified</span>
+                <span className="asmt-recruit-card-label">{t("assessments:filter_qualified")}</span>
                 <span className="asmt-recruit-card-value">{analytics.qualified}</span>
               </div>
               <div className="asmt-recruit-card card-accent-error">
                 <div className="asmt-recruit-card-icon">❌</div>
-                <span className="asmt-recruit-card-label">Rejected</span>
+                <span className="asmt-recruit-card-label">{t("assessments:filter_rejected")}</span>
                 <span className="asmt-recruit-card-value">{analytics.rejected}</span>
               </div>
               <div className="asmt-recruit-card card-accent-primary">
                 <div className="asmt-recruit-card-icon">⭐</div>
-                <span className="asmt-recruit-card-label">Shortlisted</span>
+                <span className="asmt-recruit-card-label">{t("assessments:filter_shortlisted")}</span>
                 <span className="asmt-recruit-card-value">{analytics.shortlisted}</span>
               </div>
               <div className="asmt-recruit-card card-accent-warning">
                 <div className="asmt-recruit-card-icon">📊</div>
-                <span className="asmt-recruit-card-label">Avg Score</span>
+                <span className="asmt-recruit-card-label">{t("assessments:results_avg_score")}</span>
                 <span className="asmt-recruit-card-value">{analytics.avgScore.toFixed(1)}</span>
               </div>
               <div className="asmt-recruit-card card-accent-info">
                 <div className="asmt-recruit-card-icon">⏱️</div>
-                <span className="asmt-recruit-card-label">Avg Time</span>
+                <span className="asmt-recruit-card-label">{t("assessments:results_avg_time")}</span>
                 <span className="asmt-recruit-card-value">{formatTime(analytics.avgTime)}</span>
               </div>
               <div className="asmt-recruit-card card-accent-primary">
                 <div className="asmt-recruit-card-icon">🏆</div>
-                <span className="asmt-recruit-card-label">Highest Score</span>
+                <span className="asmt-recruit-card-label">{t("assessments:results_highest_score")}</span>
                 <span className="asmt-recruit-card-value">{analytics.highestScore}</span>
               </div>
             </div>
@@ -223,11 +226,15 @@ export default function ResultsDashboard() {
                       setSelectAll(false);
                     }}
                   >
-                    {f === "ALL" ? "All" : f.charAt(0) + f.slice(1).toLowerCase()}
+                    {t(`assessments:filter_${f.toLowerCase()}`)}
                   </button>
                 ))}
               </div>
-              <span className="asmt-recruit-count">{participants.length} candidate{participants.length !== 1 ? "s" : ""}</span>
+              <span className="asmt-recruit-count">
+                {participants.length === 1
+                  ? t("assessments:results_candidate_count_one", { count: participants.length })
+                  : t("assessments:results_candidate_count_other", { count: participants.length })}
+              </span>
             </div>
 
             {/* Results table */}
@@ -238,14 +245,14 @@ export default function ResultsDashboard() {
                     <th style={{ width: 36 }}>
                       <input type="checkbox" checked={selectAll && participants.length > 0} onChange={toggleSelectAll} disabled={!participants.length} />
                     </th>
-                    <th>Rank</th>
-                    <th>Candidate</th>
-                    <th>Score</th>
-                    <th>Accuracy</th>
-                    <th>Language</th>
-                    <th>Time Taken</th>
-                    <th>Solved</th>
-                    <th>Status</th>
+                    <th>{t("assessments:host_col_rank")}</th>
+                    <th>{t("assessments:results_col_candidate")}</th>
+                    <th>{t("assessments:host_col_score")}</th>
+                    <th>{t("assessments:results_col_accuracy")}</th>
+                    <th>{t("assessments:results_col_language")}</th>
+                    <th>{t("assessments:results_col_time_taken")}</th>
+                    <th>{t("assessments:host_col_solved")}</th>
+                    <th>{t("assessments:host_col_status")}</th>
                     <th style={{ width: 32 }}></th>
                   </tr>
                 </thead>
@@ -255,19 +262,19 @@ export default function ResultsDashboard() {
                       <td colSpan={10} style={{ padding: 0 }}>
                         <div className="asmt-empty" style={{ border: "none", borderRadius: 0, padding: "var(--space-10) var(--space-5)" }}>
                           <div className="asmt-empty-icon">👥</div>
-                          <h3 className="asmt-empty-title">No Candidates Yet</h3>
+                          <h3 className="asmt-empty-title">{t("assessments:results_no_candidates_title")}</h3>
                           <p className="asmt-empty-text">
-                            Invite candidates using the assessment code to see them appear here.
+                            {t("assessments:results_no_candidates_desc")}
                           </p>
                           <Link to={`/assessments/${id}/host`} className="btn btn-primary btn-sm" style={{ marginTop: 8 }}>
-                            Invite participants
+                            {t("assessments:host_invite_title")}
                           </Link>
                         </div>
                       </td>
                     </tr>
                   )}
                   {participants.map((p) => {
-                    const st = getStatusStyle(p.shortlisted ? "SHORTLISTED" : p.status);
+                    const st = getStatusStyle(p.shortlisted ? "SHORTLISTED" : p.status, t);
                     const isExpanded = expanded.has(p.id);
                     return (
                       <tr key={p.id} className={isExpanded ? "asmt-results-expanded-row" : ""}>
@@ -299,7 +306,7 @@ export default function ResultsDashboard() {
                               className="btn btn-outline-secondary btn-sm"
                               style={{ minWidth: 28, height: 28, padding: 0 }}
                               onClick={() => toggleExpand(p.id)}
-                              title={isExpanded ? "Collapse" : "Expand problems"}
+                              title={isExpanded ? t("assessments:collapse") : t("assessments:expand_problems")}
                             >
                               {isExpanded ? "−" : "+"}
                             </button>
@@ -316,24 +323,24 @@ export default function ResultsDashboard() {
             {participants.filter((p) => expanded.has(p.id)).map((p) => (
               <section key={p.id} className="asmt-form-section asmt-recruit-problems">
                 <h2 style={{ fontSize: "0.95rem", marginBottom: 10 }}>
-                  {p.fullName || p.email} — Problem performance
+                  {t("assessments:results_problem_performance", { name: p.fullName || p.email })}
                 </h2>
                 <div className="asmt-table-wrap">
                   <table className="asmt-table">
                     <thead>
                       <tr>
-                        <th>Problem</th>
-                        <th>Difficulty</th>
-                        <th>Points</th>
-                        <th>Status</th>
-                        <th>Passed</th>
-                        <th>Attempts</th>
-                        <th>Solved</th>
+                        <th>{t("assessments:results_col_problem")}</th>
+                        <th>{t("assessments:results_col_difficulty")}</th>
+                        <th>{t("assessments:results_col_points")}</th>
+                        <th>{t("assessments:host_col_status")}</th>
+                        <th>{t("assessments:results_col_passed")}</th>
+                        <th>{t("assessments:results_col_attempts")}</th>
+                        <th>{t("assessments:host_col_solved")}</th>
                       </tr>
                     </thead>
                     <tbody>
                       {(p.problemResults || []).map((pr) => {
-                        const pst = getStatusStyle(pr.bestStatus);
+                        const pst = getStatusStyle(pr.bestStatus, t);
                         return (
                           <tr key={pr.problemId}>
                             <td className="asmt-results-name">{pr.title}</td>
@@ -352,9 +359,9 @@ export default function ResultsDashboard() {
                             <td className="asmt-results-num">{pr.attempts ?? 0}</td>
                             <td>
                               {pr.solved ? (
-                                <span style={{ color: "var(--color-accent)", fontWeight: 700 }}>Yes</span>
+                                <span style={{ color: "var(--color-accent)", fontWeight: 700 }}>{t("assessments:host_yes")}</span>
                               ) : (
-                                <span style={{ color: "var(--text-muted)" }}>No</span>
+                                <span style={{ color: "var(--text-muted)" }}>{t("assessments:host_no")}</span>
                               )}
                             </td>
                           </tr>
@@ -371,22 +378,22 @@ export default function ResultsDashboard() {
 
       <ConfirmModal
         show={showConfirmShortlist}
-        title="Shortlist candidates"
+        title={t("assessments:shortlist_title")}
         message={
           <div>
-            <p>Shortlist <strong>{selected.size}</strong> candidate(s)? A congratulations email will be sent to each.</p>
+            <p>{t("assessments:shortlist_modal_text_a")} <strong>{selected.size}</strong> {t("assessments:shortlist_modal_text_b")}</p>
             <div className="asmt-email-preview">
-              <div className="asmt-email-preview-header">Email preview</div>
+              <div className="asmt-email-preview-header">{t("assessments:email_preview")}</div>
               <div className="asmt-email-preview-body">
-                <p><strong>Subject:</strong> Congratulations — You've Been Shortlisted!</p>
-                <p>Congratulations,</p>
-                <p>You have successfully qualified in the assessment. You have been shortlisted for the next interview round. Our recruitment team will contact you shortly.</p>
-                <p>Regards,<br />CodeArena Hiring Team</p>
+                <p><strong>{t("assessments:email_subject_label")}</strong> {t("assessments:shortlist_email_subject")}</p>
+                <p>{t("assessments:shortlist_email_greeting")}</p>
+                <p>{t("assessments:shortlist_email_body")}</p>
+                <p>{t("assessments:shortlist_email_regards")},<br />{t("assessments:shortlist_email_team")}</p>
               </div>
             </div>
           </div>
         }
-        confirmLabel="Shortlist & send email"
+        confirmLabel={t("assessments:shortlist_send_email")}
         confirmVariant="primary"
         onConfirm={doShortlist}
         onCancel={() => setShowConfirmShortlist(false)}

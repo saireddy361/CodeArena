@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useParams, Link } from "react-router-dom";
 import api from "../api/axios";
 import Navbar from "../components/Navbar";
 
 export default function VerifyCertificate() {
+  const { t } = useTranslation();
   const { certificateId } = useParams();
   const [cert, setCert] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -18,12 +20,12 @@ export default function VerifyCertificate() {
         if (res.data?.success && res.data?.data) {
           setCert(res.data.data);
         } else {
-          setError(res.data?.message || "Certificate not found");
+          setError(res.data?.message || t("verify.not_found"));
         }
       })
-      .catch(() => setError("Certificate not found"))
+      .catch(() => setError(t("verify.not_found")))
       .finally(() => setLoading(false));
-  }, [certificateId]);
+  }, [certificateId, t]);
 
   const issueDate = cert?.issueDate
     ? new Date(cert.issueDate).toLocaleDateString("en-US", {
@@ -46,52 +48,52 @@ export default function VerifyCertificate() {
               <div className="verify-status-icon verify-status-error" style={{ fontSize: 48, marginBottom: 16 }}>
                 ✕
               </div>
-              <h1 className="verify-status-title">Certificate Not Found</h1>
+              <h1 className="verify-status-title">{t("verify.not_found_title")}</h1>
               <p className="verify-status-message" style={{ color: "var(--text-muted)", marginBottom: 24 }}>
                 {error}
               </p>
               <div style={{ fontSize: "0.85rem", color: "var(--text-muted)", marginBottom: 24, fontFamily: "var(--font-mono)" }}>
                 {certificateId}
               </div>
-              <Link to="/" className="btn btn-primary">Go to Home</Link>
+              <Link to="/" className="btn btn-primary">{t("verify.go_home")}</Link>
             </div>
           ) : cert ? (
             <div className="verify-card">
               <div className="verify-status-icon verify-status-success" style={{ fontSize: 48, marginBottom: 16 }}>
                 ✔
               </div>
-              <h1 className="verify-status-title">Certificate Verified</h1>
+              <h1 className="verify-status-title">{t("verify.verified_title")}</h1>
 
               <div className="verify-divider" />
 
               <div className="verify-details">
                 <div className="verify-detail">
-                  <span className="verify-detail-label">Certificate Holder</span>
+                  <span className="verify-detail-label">{t("verify.holder")}</span>
                   <span className="verify-detail-value">{cert.userName || "—"}</span>
                 </div>
                 <div className="verify-detail">
-                  <span className="verify-detail-label">Certificate</span>
+                  <span className="verify-detail-label">{t("verify.certificate")}</span>
                   <span className="verify-detail-value">{cert.name || "—"}</span>
                 </div>
                 <div className="verify-detail">
-                  <span className="verify-detail-label">Description</span>
+                  <span className="verify-detail-label">{t("verify.description")}</span>
                   <span className="verify-detail-value verify-detail-desc">{cert.description || "—"}</span>
                 </div>
                 <div className="verify-detail">
-                  <span className="verify-detail-label">Issued</span>
+                  <span className="verify-detail-label">{t("verify.issued")}</span>
                   <span className="verify-detail-value">{issueDate}</span>
                 </div>
                 <div className="verify-detail">
-                  <span className="verify-detail-label">Certificate ID</span>
+                  <span className="verify-detail-label">{t("verify.certificate_id")}</span>
                   <span className="verify-detail-value verify-detail-mono">{cert.certificateId}</span>
                 </div>
                 <div className="verify-detail">
-                  <span className="verify-detail-label">Issued By</span>
+                  <span className="verify-detail-label">{t("verify.issued_by")}</span>
                   <span className="verify-detail-value">CodeArena</span>
                 </div>
                 <div className="verify-detail">
-                  <span className="verify-detail-label">Status</span>
-                  <span className="verify-status-badge">Verified</span>
+                  <span className="verify-detail-label">{t("verify.status")}</span>
+                  <span className="verify-status-badge">{t("verify.verified")}</span>
                 </div>
               </div>
 
@@ -113,7 +115,7 @@ export default function VerifyCertificate() {
                     <rect x="2.5" y="20.5" width="2" height="2" rx="0.5" fill="currentColor"/>
                   </svg>
                 </div>
-                <div className="verify-qr-label">Scan QR to verify this certificate</div>
+                <div className="verify-qr-label">{t("verify.scan_qr")}</div>
               </div>
             </div>
           ) : null}

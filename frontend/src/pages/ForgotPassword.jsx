@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { FiCheckCircle, FiMail } from "react-icons/fi";
+import { FiMail } from "react-icons/fi";
 import api from "../api/axios";
 import { notify } from "../utils/notify";
 import AuthLayout from "../components/auth/AuthLayout";
@@ -43,10 +43,14 @@ export default function ForgotPassword() {
   };
 
   return (
-    <AuthLayout>
+    <AuthLayout variant="forgot">
       {!resetSent ? (
         <>
           <div className="auth-brand auth-brand-centered">
+            <div className="auth-brand-pill">
+              <span className="auth-brand-dot" />
+              {t("auth.auth_eyebrow")}
+            </div>
             <div className="auth-otp-icon" aria-hidden>
               <FiMail size={22} />
             </div>
@@ -89,7 +93,7 @@ export default function ForgotPassword() {
       ) : (
         <div className="auth-success">
           <div className="auth-success-icon" aria-hidden>
-            <FiCheckCircle size={28} />
+            <FiMail size={30} />
           </div>
           <h3 className="auth-success-title">{t("auth.check_email_title")}</h3>
           <p className="auth-success-text">

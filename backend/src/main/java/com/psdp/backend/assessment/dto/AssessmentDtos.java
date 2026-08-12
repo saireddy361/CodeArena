@@ -184,6 +184,8 @@ public final class AssessmentDtos {
         private Integer participantCount;
         private Integer problemCount;
         private Boolean isHost;
+        private String reviewReason;
+        private LocalDateTime reviewedAt;
         private LocalDateTime createdAt;
     }
 

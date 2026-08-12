@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import Navbar from "../../components/Navbar";
 import Sidebar from "../../components/Sidebar";
@@ -47,6 +48,7 @@ function toCustomPayload(problem) {
 
 export default function CreateRoom() {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const [problems, setProblems] = useState([]);
   const [selected, setSelected] = useState({});
   const [customDrafts, setCustomDrafts] = useState([]);
@@ -75,7 +77,7 @@ export default function CreateRoom() {
     api
       .get("/problems")
       .then((res) => setProblems(res.data?.data || []))
-      .catch(() => notify.error("Could not load problems"));
+      .catch(() => notify.error(t("contests.create.load_problems_failed")));
   }, []);
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
@@ -91,12 +93,12 @@ export default function CreateRoom() {
 
   const onCustomSave = (problem) => {
     if (!problem.title?.trim() || !problem.description?.trim()) {
-      notify.error("Title and description are required");
+      notify.error(t("contests.lobby.title_desc_required"));
       return;
     }
     const samples = problem.sampleTests || [];
     if (!samples.length && !problem.sampleInput) {
-      notify.error("Add at least one sample test case");
+      notify.error(t("contests.lobby.sample_required"));
       return;
     }
     setCustomDrafts((d) => [
@@ -107,7 +109,7 @@ export default function CreateRoom() {
       },
     ]);
     setShowCustomModal(false);
-    notify.success(`Custom problem “${problem.title}” added to draft`);
+    notify.success(t("contests.create.custom_added", { title: problem.title }));
   };
 
   const removeCustom = (key) => {
@@ -117,7 +119,7 @@ export default function CreateRoom() {
   const submit = async (e) => {
     e.preventDefault();
     if (!form.name.trim()) {
-      notify.error("Room name is required");
+      notify.error(t("contests.create.name_required"));
       return;
     }
     if (
@@ -125,23 +127,23 @@ export default function CreateRoom() {
       !form.generateSecretCode &&
       !form.accessCode.trim()
     ) {
-      notify.error("Private rooms need a secret join code (or enable auto-generate)");
+      notify.error(t("contests.create.private_secret_required"));
       return;
     }
     if (form.scheduleEnabled && !form.startTime) {
-      notify.error("Pick a scheduled start time");
+      notify.error(t("contests.create.pick_start"));
       return;
     }
     if (form.scheduleEnabled && form.startTime) {
       const when = new Date(form.startTime);
       if (Number.isNaN(when.getTime()) || when.getTime() <= Date.now() - 60_000) {
-        notify.error("Scheduled start must be in the future");
+        notify.error(t("contests.create.start_future"));
         return;
       }
     }
     const problemIds = Object.keys(selected).map(Number);
     if (!problemIds.length && !customDrafts.length) {
-      notify.error("Add at least one library or custom problem");
+      notify.error(t("contests.create.problem_required"));
       return;
     }
     try {

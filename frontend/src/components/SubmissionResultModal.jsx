@@ -1,9 +1,13 @@
+import { useTranslation } from "react-i18next";
+
 export default function SubmissionResultModal({
   show,
   result,
   onClose,
   onViewSubmission,
 }) {
+  const { t } = useTranslation();
+
   if (!show || !result) return null;
 
   const accepted = result.status === "ACCEPTED";
@@ -22,23 +26,23 @@ export default function SubmissionResultModal({
             className={`modal-header ${accepted ? "bg-success" : "bg-danger"} text-white`}
           >
             <h4 className="modal-title">
-              {accepted ? "🎉 Accepted" : "❌ Wrong Answer"}
+              {accepted ? t("comp.result_title_accepted") : t("comp.result_title_wrong_answer")}
             </h4>
           </div>
           <div className="modal-body">
-            <h5>Passed Test Cases</h5>
+            <h5>{t("comp.result_passed_test_cases")}</h5>
             <h2>
               {result.passed} / {result.total}
             </h2>
             <hr />
             <div className="row">
               <div className="col-6">
-                <strong>Runtime</strong>
+                <strong>{t("comp.result_runtime")}</strong>
                 <br />
                 {result.runtime} ms
               </div>
               <div className="col-6">
-                <strong>Memory</strong>
+                <strong>{t("comp.result_memory")}</strong>
                 <br />
                 {result.memory} MB
               </div>
@@ -46,10 +50,10 @@ export default function SubmissionResultModal({
           </div>
           <div className="modal-footer">
             <button className="btn btn-secondary" onClick={onClose}>
-              Continue
+              {t("comp.result_continue")}
             </button>
             <button className="btn btn-primary" onClick={onViewSubmission}>
-              View Submission
+              {t("comp.result_view_submission")}
             </button>
           </div>
         </div>

@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import api from "../api/axios";
 import Layout from "../components/Layout";
 import DataTable from "../components/DataTable";
 
 export default function ManageSubmissions() {
+  const { t } = useTranslation();
   const [submissions, setSubmissions] = useState([]);
 
   useEffect(() => {
@@ -28,31 +30,42 @@ export default function ManageSubmissions() {
   };
 
   const statusClass = (status) => {
-    if (status === "ACCEPTED") return "badge bg-success";
-    if (status === "PENDING") return "badge bg-warning text-dark";
-    if (status === "REJECTED" || status === "WRONG_ANSWER") return "badge bg-danger";
-    return "badge bg-secondary";
+    if (status === "ACCEPTED") return "badge badge-success";
+    if (status === "PENDING") return "badge badge-warning";
+    if (status === "REJECTED" || status === "WRONG_ANSWER") return "badge badge-error";
+    return "badge badge-muted";
+  };
+
+  const statusLabelKeys = {
+    ACCEPTED: "admin_page.accepted",
+    PENDING: "admin_page.pending",
+    REJECTED: "admin_page.rejected",
+    WRONG_ANSWER: "messages.wrong_answer",
+    RUNTIME_ERROR: "messages.runtime_error",
+    COMPILATION_ERROR: "messages.compilation_error",
+    TIME_LIMIT_EXCEEDED: "messages.time_limit_exceeded",
+    MEMORY_LIMIT_EXCEEDED: "messages.memory_limit_exceeded",
   };
 
   return (
     <Layout>
       <header className="page-header">
-        <h1 className="page-title">Manage Submissions</h1>
+        <h1 className="page-title">{t("admin_page.manage_submissions_title")}</h1>
         <p className="page-subtitle">
-          Review all platform submissions and verdicts — latest first.
+          {t("admin_page.manage_submissions_subtitle")}
         </p>
       </header>
 
       <DataTable
         columns={[
-          "ID",
-          "User",
-          "Problem",
-          "Language",
-          "Status",
-          "Runtime",
-          "Memory",
-          "Submitted At",
+          t("admin_page.col_id"),
+          t("admin_page.col_user"),
+          t("admin_page.col_problem"),
+          t("admin_page.col_language"),
+          t("admin_page.col_status"),
+          t("admin_page.col_runtime"),
+          t("admin_page.col_memory"),
+          t("admin_page.col_submitted_at"),
         ]}
       >
         {submissions.map((submission) => (
@@ -63,7 +76,7 @@ export default function ManageSubmissions() {
             <td>{submission.language}</td>
             <td>
               <span className={statusClass(submission.status)}>
-                {submission.status}
+                {statusLabelKeys[submission.status] ? t(statusLabelKeys[submission.status]) : submission.status}
               </span>
             </td>
             <td>{submission.runtime} ms</td>
@@ -74,7 +87,9 @@ export default function ManageSubmissions() {
       </DataTable>
 
       {submissions.length === 0 && (
-        <p className="text-center text-muted mt-3">No submissions found.</p>
+        <div className="empty-state">
+          <h3>{t("admin_page.no_submissions")}</h3>
+        </div>
       )}
     </Layout>
   );

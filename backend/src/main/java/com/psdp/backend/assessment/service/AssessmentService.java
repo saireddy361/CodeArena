@@ -19,11 +19,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.psdp.backend.assessment.dto.AssessmentDtos.AddProblemsRequest;
 import com.psdp.backend.assessment.dto.AssessmentDtos.AssessmentDetail;
-import com.psdp.backend.assessment.dto.AssessmentDtos.ParticipantDto;
-import com.psdp.backend.assessment.dto.AssessmentDtos.ProblemResultDto;
-import com.psdp.backend.assessment.dto.AssessmentDtos.ReorderProblemsRequest;
-import com.psdp.backend.assessment.dto.AssessmentDtos.ShortlistRequest;
-import com.psdp.backend.assessment.dto.AssessmentDtos.ShortlistResult;
 import com.psdp.backend.assessment.dto.AssessmentDtos.AssessmentPublicInfo;
 import com.psdp.backend.assessment.dto.AssessmentDtos.AssessmentSummary;
 import com.psdp.backend.assessment.dto.AssessmentDtos.CreateAssessmentRequest;
@@ -34,15 +29,19 @@ import com.psdp.backend.assessment.dto.AssessmentDtos.InvitationDto;
 import com.psdp.backend.assessment.dto.AssessmentDtos.InviteEmailsRequest;
 import com.psdp.backend.assessment.dto.AssessmentDtos.InviteResult;
 import com.psdp.backend.assessment.dto.AssessmentDtos.LeaderboardEntry;
+import com.psdp.backend.assessment.dto.AssessmentDtos.ParticipantDto;
 import com.psdp.backend.assessment.dto.AssessmentDtos.ParticipantSelf;
 import com.psdp.backend.assessment.dto.AssessmentDtos.ProblemBrief;
+import com.psdp.backend.assessment.dto.AssessmentDtos.ProblemResultDto;
+import com.psdp.backend.assessment.dto.AssessmentDtos.ReorderProblemsRequest;
+import com.psdp.backend.assessment.dto.AssessmentDtos.ShortlistRequest;
+import com.psdp.backend.assessment.dto.AssessmentDtos.ShortlistResult;
 import com.psdp.backend.assessment.dto.AssessmentDtos.SubmitRequest;
 import com.psdp.backend.assessment.dto.AssessmentDtos.SubmitResponse;
 import com.psdp.backend.assessment.dto.AssessmentDtos.UpdateAssessmentRequest;
 import com.psdp.backend.assessment.dto.AssessmentDtos.ViolationRequest;
 import com.psdp.backend.assessment.dto.AssessmentDtos.ViolationResponse;
 import com.psdp.backend.assessment.entity.AccessType;
-import com.psdp.backend.dto.ProblemRequest;
 import com.psdp.backend.assessment.entity.Assessment;
 import com.psdp.backend.assessment.entity.AssessmentInvitation;
 import com.psdp.backend.assessment.entity.AssessmentParticipant;
@@ -62,6 +61,7 @@ import com.psdp.backend.assessment.repository.AssessmentSubmissionRepository;
 import com.psdp.backend.assessment.repository.AssessmentViolationRepository;
 import com.psdp.backend.assessment.repository.OrganizationRepository;
 import com.psdp.backend.assessment.repository.SessionAuditLogRepository;
+import com.psdp.backend.dto.ProblemRequest;
 import com.psdp.backend.entity.Problem;
 import com.psdp.backend.entity.Role;
 import com.psdp.backend.entity.SubmissionStatus;
@@ -181,7 +181,7 @@ public class AssessmentService {
                 .creator(me)
                 .assessmentType(parseType(req.getAssessmentType()))
                 .accessType(parseAccess(req.getAccessType()))
-                .status(AssessmentStatus.SCHEDULED)
+                .status(initialStatus(me))
                 .windowStart(req.getWindowStart())
                 .windowEnd(req.getWindowEnd())
                 .durationMinutes(duration)
@@ -263,8 +263,12 @@ public class AssessmentService {
         if (req.getSupportContact() != null) {
             a.setSupportContact(blankToNull(req.getSupportContact()));
         }
-        if (blankToNull(req.getStatus()) != null) {
-            a.setStatus(AssessmentStatus.valueOf(req.getStatus().trim().toUpperCase(Locale.ROOT)));
+        if (blankToNull(req.getStatus()) != null && me.getRole() == Role.ADMIN) {
+            AssessmentStatus desired =
+                    AssessmentStatus.valueOf(req.getStatus().trim().toUpperCase(Locale.ROOT));
+            if (desired == AssessmentStatus.CANCELLED) {
+                a.setStatus(desired);
+            }
         }
         assessmentRepo.save(a);
         return toSummary(a, me);
@@ -279,6 +283,119 @@ public class AssessmentService {
         }
         problemLinkRepo.deleteByAssessmentId(id);
         assessmentRepo.delete(a);
+    }
+
+    /* ===================== Creator verification workflow ===================== */
+
+    private static final int VERIFICATION_LIMIT = 10;
+
+    private AssessmentStatus initialStatus(User me) {
+        if (me.getRole() == Role.ADMIN) {
+            return AssessmentStatus.SCHEDULED;
+        }
+        boolean verified = Boolean.TRUE.equals(me.getVerifiedCreator());
+        if (verified) {
+            long created = assessmentRepo.countByCreatorId(me.getId());
+            if (created < VERIFICATION_LIMIT) {
+                return AssessmentStatus.SCHEDULED;
+            }
+        }
+        return AssessmentStatus.DRAFT;
+    }
+
+    /** Host moves a draft/rejected assessment into the admin review queue. */
+    public AssessmentSummary submitForReview(Long id) {
+        Assessment a = requireAssessment(id);
+        User me = currentUser();
+        requireHostOrAdmin(a, me);
+        if (a.getStatus() != AssessmentStatus.DRAFT
+                && a.getStatus() != AssessmentStatus.REJECTED) {
+            throw new RuntimeException("Only draft or rejected assessments can be submitted for review");
+        }
+        a.setStatus(AssessmentStatus.DRAFT);
+        a.setReviewReason(null);
+        assessmentRepo.save(a);
+        audit("ASSESSMENT_SUBMITTED", "HOST", me.getId(), null, a.getId(), me.getEmail(),
+                "Submitted " + a.getName() + " for review");
+        return toSummary(a, me);
+    }
+
+    /** Admin review queue. Route is admin-gated via /api/admin/** security. */
+    public List<AssessmentSummary> reviewQueue() {
+        return assessmentRepo.findByStatusOrderByCreatedAtDesc(AssessmentStatus.DRAFT)
+                .stream()
+                .map(x -> toSummary(x, null))
+                .collect(Collectors.toList());
+    }
+
+    public AssessmentSummary adminReview(Long id, String action, String reason) {
+        Assessment a = requireAssessment(id);
+        if (a.getStatus() != AssessmentStatus.DRAFT) {
+            throw new RuntimeException("Assessment is not awaiting review");
+        }
+        if ("APPROVE".equalsIgnoreCase(action)) {
+            a.setStatus(AssessmentStatus.SCHEDULED);
+            a.setReviewedAt(LocalDateTime.now());
+            a.setReviewReason(null);
+            User creator = a.getCreator();
+            if (creator != null && !Boolean.TRUE.equals(creator.getVerifiedCreator())) {
+                creator.setVerifiedCreator(true);
+                userRepo.save(creator);
+            }
+            assessmentRepo.save(a);
+            sendReviewEmail(creator, a.getName(), true, null);
+            audit("ASSESSMENT_APPROVED", "ADMIN", null, null, a.getId(), currentUser().getEmail(),
+                    "Approved " + a.getName());
+            return toSummary(a, null);
+        }
+        if ("REJECT".equalsIgnoreCase(action)) {
+            a.setStatus(AssessmentStatus.REJECTED);
+            a.setReviewedAt(LocalDateTime.now());
+            a.setReviewReason(reason);
+            assessmentRepo.save(a);
+            sendReviewEmail(a.getCreator(), a.getName(), false, reason);
+            audit("ASSESSMENT_REJECTED", "ADMIN", null, null, a.getId(), currentUser().getEmail(),
+                    "Rejected " + a.getName() + (reason != null ? ": " + reason : ""));
+            return toSummary(a, null);
+        }
+        throw new RuntimeException("Action must be APPROVE or REJECT");
+    }
+
+    public java.util.Map<String, Object> verificationStatus() {
+        User me = currentUser();
+        long created = assessmentRepo.countByCreatorId(me.getId());
+        boolean verified = Boolean.TRUE.equals(me.getVerifiedCreator());
+        java.util.Map<String, Object> out = new java.util.HashMap<>();
+        out.put("verifiedCreator", verified);
+        out.put("verifiedOrganization", verified);
+        out.put("organizationVerified", verified);
+        out.put("createdCount", created);
+        out.put("limit", VERIFICATION_LIMIT);
+        out.put("remaining", Math.max(0, VERIFICATION_LIMIT - created));
+        return out;
+    }
+
+    private void sendReviewEmail(User creator, String assessmentName, boolean approved, String reason) {
+        if (creator == null || creator.getEmail() == null || creator.getEmail().isBlank()) {
+            return;
+        }
+        String safeName = esc(assessmentName);
+        String subject = approved
+                ? "CodeArena: Assessment approved"
+                : "CodeArena: Assessment needs changes";
+        String html = approved
+                ? "<h2>Great news!</h2><p>Your assessment <strong>" + safeName
+                        + "</strong> has been approved and is scheduled.</p>"
+                : "<h2>Assessment update</h2><p>Your assessment <strong>" + safeName
+                        + "</strong> was not approved.</p>"
+                        + (reason != null && !reason.isBlank()
+                                ? "<p><strong>Reason:</strong> " + esc(reason) + "</p>"
+                                : "");
+        emailService.sendHtml(creator.getEmail(), subject, html, subject);
+    }
+
+    private String esc(String s) {
+        return s == null ? "" : s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }
 
     public List<AssessmentSummary> listMine() {
@@ -1216,6 +1333,8 @@ public class AssessmentService {
                 .participantCount((int) participantRepo.countByAssessmentId(a.getId()))
                 .problemCount((int) problemLinkRepo.countByAssessmentId(a.getId()))
                 .isHost(isHost)
+                .reviewReason(a.getReviewReason())
+                .reviewedAt(a.getReviewedAt())
                 .createdAt(a.getCreatedAt())
                 .build();
     }

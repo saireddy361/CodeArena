@@ -26,21 +26,18 @@ export default function MarkdownContent({ content, className = "" }) {
             />
           ),
           code: ({ node, inline, className: codeClass, children, ...props }) => {
-            if (inline) {
-              return (
-                <code className="md-inline-code" {...props}>
-                  {children}
-                </code>
-              );
-            }
             return (
-              <pre className="md-code-block">
-                <code className={codeClass} {...props}>
-                  {children}
-                </code>
-              </pre>
+              <code
+                className={inline ? "md-inline-code" : codeClass}
+                {...props}
+              >
+                {children}
+              </code>
             );
           },
+          pre: ({ node, ...props }) => (
+            <pre className="md-code-block" {...props} />
+          ),
           table: ({ node, ...props }) => (
             <div className="table-responsive">
               <table className="table table-sm table-bordered" {...props} />

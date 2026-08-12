@@ -75,7 +75,7 @@
   width: 3px;
   height: 48px;
   border-radius: 999px;
-  background: var(--border-strong, #c5cbd6);
+  background: var(--border-strong);
   transition: background 0.15s, height 0.15s, width 0.15s;
 }
 
@@ -102,13 +102,13 @@
   cursor: row-resize;
   position: relative;
   z-index: 6;
-  background: #252526;
+  background: var(--editor-chrome);
   display: flex;
   align-items: center;
   justify-content: center;
   touch-action: none;
   user-select: none;
-  border-top: 1px solid #333;
+  border-top: 1px solid var(--editor-border);
 }
 
 .problem-splitter-v::before {
@@ -121,7 +121,7 @@
   width: 48px;
   height: 3px;
   border-radius: 999px;
-  background: #666;
+  background: var(--editor-muted);
   transition: background 0.15s, width 0.15s, height 0.15s;
 }
 
@@ -209,7 +209,7 @@
   flex-direction: column;
   min-width: 280px;
   min-height: 0; /* allow flex children to shrink / scroll */
-  background: #1e1e1e;
+  background: var(--editor-bg);
   border-radius: 12px 0 0 0;
   margin: 10px 10px 10px 0;
   overflow: hidden;
@@ -218,7 +218,7 @@
 }
 
 [data-theme="dark"] .problem-right {
-  border-color: #2a3444;
+  border-color: var(--border-default);
 }
 
 .problem-editor-bar {
@@ -227,28 +227,28 @@
   justify-content: space-between;
   align-items: center;
   padding: 8px 12px;
-  background: #252526;
-  border-bottom: 1px solid #333;
+  background: var(--editor-chrome);
+  border-bottom: 1px solid var(--editor-border);
   gap: 10px;
 }
 
 .problem-editor-bar .form-select {
   width: 150px;
-  background: var(--surface-elevated, #1E293B);
-  color: var(--text-primary, #F8FAFC);
-  border: 1px solid var(--border-default, #334155);
+  background: var(--surface-elevated);
+  color: var(--text-primary);
+  border: 1px solid var(--border-default);
   box-shadow: none;
 }
 
 .problem-editor-bar .form-select:focus {
-  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.35);
-  border-color: var(--color-primary, #6366F1);
+  box-shadow: 0 0 0 2px var(--color-primary-glow);
+  border-color: var(--color-primary);
 }
 
 .problem-editor-bar .btn {
-  background: #2d2d30;
-  color: #ddd !important;
-  border: 1px solid #444;
+  background: var(--editor-chrome);
+  color: var(--editor-text) !important;
+  border: 1px solid var(--editor-border);
   box-shadow: none;
 }
 
@@ -256,7 +256,7 @@
   margin-left: auto;
   margin-right: 8px;
   font-size: 0.72rem;
-  color: #9aa4b2;
+  color: var(--editor-muted);
   white-space: nowrap;
 }
 
@@ -264,9 +264,9 @@
   display: inline-block;
   padding: 1px 5px;
   border-radius: 4px;
-  border: 1px solid #555;
-  background: #2d2d30;
-  color: #ddd;
+  border: 1px solid var(--editor-border);
+  background: var(--editor-chrome);
+  color: var(--editor-text);
   font-size: 0.7rem;
   font-family: inherit;
 }
@@ -287,7 +287,7 @@
 .problem-custom-input {
   flex: 0 0 auto;
   padding: 10px 14px;
-  background: #1e1e1e;
+  background: var(--editor-bg);
 }
 
 .problem-bottom {
@@ -298,40 +298,40 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  background: var(--surface-2, #18181b);
+  background: var(--surface-2);
   border-top: none;
 }
 
 [data-theme="light"] .problem-bottom {
-  background: #f8fafc;
+  background: var(--bg-primary);
   border-top-color: var(--border);
 }
 
 .problem-tabs {
   flex: 0 0 auto;
   display: flex;
-  background: var(--surface, #202124);
-  border-bottom: 1px solid var(--border, #333);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
 }
 
 [data-theme="light"] .problem-tabs {
-  background: #eef2f7;
+  background: var(--bg-tertiary);
 }
 
 .problem-tabs .btn {
   border-radius: 0;
   box-shadow: none;
   background: transparent;
-  color: var(--muted, #aaa) !important;
+  color: var(--muted) !important;
   border: none;
   border-bottom: 2px solid transparent;
   font-size: 0.85rem;
 }
 
 .problem-tabs .btn.active-tab {
-  color: var(--heading, #fff) !important;
+  color: var(--heading) !important;
   border-bottom-color: var(--primary);
-  background: rgba(91, 108, 250, 0.12);
+  background: var(--primary-tint);
 }
 
 .problem-panel {
@@ -340,12 +340,12 @@
   overflow-y: auto;
   overflow-x: hidden;
   padding: 12px 14px;
-  color: var(--heading, #e8e8e8);
-  background: var(--surface-2, #18181b);
+  color: var(--heading);
+  background: var(--surface-2);
 }
 
 [data-theme="light"] .problem-panel {
-  background: #ffffff;
+  background: var(--bg-secondary);
   color: var(--heading);
 }
 
@@ -356,15 +356,11 @@
 
 .problem-panel-output {
   margin: 0;
-  color: #059669;
+  color: var(--color-accent);
   font-family: "JetBrains Mono", ui-monospace, monospace;
   font-size: 0.85rem;
   white-space: pre-wrap;
   word-break: break-word;
-}
-
-[data-theme="dark"] .problem-panel-output {
-  color: #7dffb3;
 }
 
 .problem-actions {
@@ -374,12 +370,12 @@
   align-items: center;
   gap: 10px;
   padding: 10px 14px;
-  border-top: 1px solid var(--border, #333);
-  background: var(--surface, #1e1e1e);
+  border-top: 1px solid var(--border);
+  background: var(--surface);
 }
 
 [data-theme="light"] .problem-actions {
-  background: #f8fafc;
+  background: var(--bg-primary);
 }
 
 .problem-actions .btn-primary,
@@ -568,8 +564,8 @@
 }
 
 [data-theme="dark"] .markdown-body .md-code-block {
-  background: var(--code-dark-bg, #0d1117);
-  color: var(--code-dark-text, #e6edf3);
+  background: var(--code-dark-bg);
+  color: var(--code-dark-text);
   border-color: transparent;
 }
 
@@ -590,7 +586,7 @@
 
 .hint-card {
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm, 8px);
+  border-radius: var(--radius-sm);
   padding: 12px 14px;
   background: var(--surface);
 }
@@ -599,7 +595,7 @@
 .problem-constraints {
   background: var(--code-bg);
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm, 8px);
+  border-radius: var(--radius-sm);
   padding: 12px 16px;
   margin-bottom: 14px;
   color: var(--heading);
@@ -668,13 +664,13 @@
 }
 
 .tab-badge-pass {
-  background: rgba(34, 197, 94, 0.15);
-  color: #22c55e;
+  background: var(--success-tint);
+  color: var(--success);
 }
 
 .tab-badge-fail {
-  background: rgba(239, 68, 68, 0.15);
-  color: #ef4444;
+  background: var(--danger-tint);
+  color: var(--danger);
 }
 
 .problem-bottom {
@@ -775,8 +771,8 @@
 }
 
 .sc-badge-pass {
-  background: rgba(34, 197, 94, 0.15);
-  color: #22c55e;
+  background: var(--success-tint);
+  color: var(--success);
 }
 
 .sc-metrics {
@@ -894,5 +890,5 @@
 }
 
 [data-theme="light"] .sc-metric {
-  background: #f1f5f9;
+  background: var(--bg-tertiary);
 }

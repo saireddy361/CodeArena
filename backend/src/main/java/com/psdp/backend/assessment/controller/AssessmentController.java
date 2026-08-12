@@ -130,6 +130,16 @@ public class AssessmentController {
         return new ApiResponse<>(true, "Assessment ended", assessmentService.endAssessment(id));
     }
 
+    @PostMapping("/{id}/submit")
+    public ApiResponse<AssessmentSummary> submitForReview(@PathVariable Long id) {
+        return new ApiResponse<>(true, "Submitted for review", assessmentService.submitForReview(id));
+    }
+
+    @GetMapping("/my/verification")
+    public ApiResponse<java.util.Map<String, Object>> verification() {
+        return new ApiResponse<>(true, "Creator verification status", assessmentService.verificationStatus());
+    }
+
     @GetMapping("/{id}/leaderboard")
     public ApiResponse<List<LeaderboardEntry>> leaderboard(@PathVariable Long id) {
         return new ApiResponse<>(true, "Leaderboard", assessmentService.leaderboard(id, null, true));

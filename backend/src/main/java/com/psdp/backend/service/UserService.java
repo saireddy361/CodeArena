@@ -1,12 +1,22 @@
 package com.psdp.backend.service;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.AbstractMap;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,9 +24,13 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import org.springframework.web.multipart.MultipartFile;
+
 import com.psdp.backend.assessment.entity.AssessmentParticipant;
 import com.psdp.backend.assessment.repository.AssessmentParticipantRepository;
+import com.psdp.backend.dto.ActivityDayDto;
 import com.psdp.backend.dto.ActivityEntryDto;
+import com.psdp.backend.dto.ActivityItemDto;
 import com.psdp.backend.dto.AssessmentHistoryDto;
 import com.psdp.backend.dto.BadgeDto;
 import com.psdp.backend.dto.CertificateDto;
@@ -29,7 +43,10 @@ import com.psdp.backend.entity.EmailOTP;
 import com.psdp.backend.entity.Role;
 import com.psdp.backend.entity.SolvedProblem;
 import com.psdp.backend.entity.Submission;
+import com.psdp.backend.entity.SubmissionStatus;
 import com.psdp.backend.entity.User;
+import com.psdp.backend.entity.UserBadge;
+import com.psdp.backend.entity.UserCertificate;
 import com.psdp.backend.repository.EmailOTPRepository;
 import com.psdp.backend.repository.SolvedProblemRepository;
 import com.psdp.backend.repository.SubmissionRepository;
@@ -40,6 +57,17 @@ import com.psdp.backend.util.XpUtil;
 
 @Service
 public class UserService {
+
+    private static final Path AVATAR_UPLOAD_DIR = Paths.get("uploads", "avatars");
+
+    @jakarta.annotation.PostConstruct
+    public void initAvatarDir() {
+        try {
+            Files.createDirectories(AVATAR_UPLOAD_DIR);
+        } catch (IOException e) {
+            throw new RuntimeException("Could not create avatar upload directory", e);
+        }
+    }
 
     @Autowired
     private UserRepository userRepository;
@@ -107,8 +135,47 @@ public class UserService {
         if (fullName != null && !fullName.isBlank()) {
             user.setFullName(fullName.trim());
         }
+        if (avatarUrl != null) {
+            // Allow empty string to clear the avatar, otherwise store the URL.
+            user.setAvatarUrl(avatarUrl.isBlank() ? null : avatarUrl.trim());
+        }
         userRepository.save(user);
         return toProfile(user);
+    }
+
+    @Transactional
+    public ProfileResponse uploadAvatar(String email, MultipartFile file) {
+        if (file == null || file.isEmpty()) {
+            throw new RuntimeException("No file uploaded");
+        }
+        if (file.getSize() > 5 * 1024 * 1024) {
+            throw new RuntimeException("Image must be 5 MB or smaller");
+        }
+        String contentType = file.getContentType();
+        if (contentType == null || !contentType.startsWith("image/")) {
+            throw new RuntimeException("Only image files are allowed");
+        }
+        // Resolve the user first so we never orphan a file on disk.
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        try {
+            String ext = ".png";
+            String originalName = file.getOriginalFilename();
+            if (originalName != null && originalName.contains(".")) {
+                String candidate = originalName.substring(originalName.lastIndexOf("."));
+                if (candidate.length() > 1 && candidate.length() <= 8) ext = candidate;
+            }
+            String filename = "avatar-" + UUID.randomUUID().toString().substring(0, 8) + ext;
+            Path target = AVATAR_UPLOAD_DIR.resolve(filename);
+            Files.copy(file.getInputStream(), target, StandardCopyOption.REPLACE_EXISTING);
+
+            String url = "/api/uploads/avatars/" + filename;
+            user.setAvatarUrl(url);
+            userRepository.save(user);
+            return toProfile(user);
+        } catch (IOException e) {
+            throw new RuntimeException("Failed to upload avatar", e);
+        }
     }
 
     public String resetPassword(ResetPasswordRequest request) {
@@ -213,6 +280,7 @@ public class UserService {
                 .fullName(user.getFullName())
                 .email(user.getEmail())
                 .role(user.getRole().name())
+                .avatarUrl(user.getAvatarUrl())
                 .createdAt(user.getCreatedAt())
                 .totalXp(totalXp)
                 .level(XpUtil.levelFromXp(totalXp))
@@ -267,6 +335,147 @@ public class UserService {
                         .build())
                 .sorted(Comparator.comparing(ActivityEntryDto::getDate).reversed())
                 .toList();
+    }
+
+    /* ------------------------------------------------------------------ *
+     *  Profile Activity Calendar — per-day aggregates for one calendar year.
+     *  Additive endpoint; does not modify any existing API behaviour.
+     * ------------------------------------------------------------------ */
+
+    /** Mutable accumulator used while grouping raw events into days. */
+    private static final class DayAcc {
+        int solved;
+        int xp;
+        int submissions;
+        int accepted;
+        int wrong;
+        int certificates;
+        int badges;
+        int assessments;
+        Set<String> languages = new LinkedHashSet<>();
+        Set<String> difficulties = new LinkedHashSet<>();
+        List<ActivityItemDto> items = new ArrayList<>();
+    }
+
+    /** Heaviest single-day item cap — keeps the payload bounded for power users. */
+    private static final int MAX_ITEMS_PER_DAY = 100;
+
+    public List<ActivityDayDto> getActivity(String email, Integer year) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        Long userId = user.getId();
+        int currentYear = LocalDate.now().getYear();
+        int targetYear = (year != null && year > 2000 && year <= currentYear) ? year : currentYear;
+
+        Map<LocalDate, DayAcc> acc = new TreeMap<>();
+
+        // Problems solved — XP, difficulty, language, event items.
+        for (SolvedProblem sp : solvedProblemRepository.findByUserId(userId)) {
+            if (sp.getSolvedAt() == null || sp.getSolvedAt().getYear() != targetYear) continue;
+            DayAcc day = acc.computeIfAbsent(sp.getSolvedAt().toLocalDate(), k -> new DayAcc());
+            day.solved++;
+            int points = sp.getPointsAwarded() != null ? sp.getPointsAwarded() : 0;
+            day.xp += points;
+            if (sp.getProblem().getDifficulty() != null) {
+                day.difficulties.add(sp.getProblem().getDifficulty().name());
+            }
+            if (sp.getLanguage() != null) day.languages.add(sp.getLanguage());
+            addItem(day, ActivityItemDto.builder()
+                    .type("SOLVED")
+                    .title(sp.getProblem().getTitle())
+                    .language(sp.getLanguage())
+                    .difficulty(sp.getProblem().getDifficulty() != null
+                            ? sp.getProblem().getDifficulty().name() : null)
+                    .xp(points)
+                    .timestamp(sp.getSolvedAt())
+                    .build());
+        }
+
+        // Code submissions — accepted / wrong / languages / event items.
+        for (Submission s : submissionRepository.findByUserId(userId)) {
+            if (s.getSubmittedAt() == null || s.getSubmittedAt().getYear() != targetYear) continue;
+            DayAcc day = acc.computeIfAbsent(s.getSubmittedAt().toLocalDate(), k -> new DayAcc());
+            day.submissions++;
+            if (s.getStatus() == SubmissionStatus.ACCEPTED) day.accepted++;
+            if (s.getStatus() == SubmissionStatus.WRONG_ANSWER) day.wrong++;
+            if (s.getLanguage() != null) day.languages.add(s.getLanguage());
+            addItem(day, ActivityItemDto.builder()
+                    .type("SUBMISSION")
+                    .title(s.getProblem() != null ? s.getProblem().getTitle() : null)
+                    .status(s.getStatus() != null ? s.getStatus().name() : null)
+                    .language(s.getLanguage())
+                    .difficulty(s.getProblem() != null && s.getProblem().getDifficulty() != null
+                            ? s.getProblem().getDifficulty().name() : null)
+                    .timestamp(s.getSubmittedAt())
+                    .build());
+        }
+
+        // Certificates earned.
+        for (UserCertificate c : userCertificateRepository.findByUserIdOrderByIssueDateDesc(userId)) {
+            if (c.getIssueDate() == null || c.getIssueDate().getYear() != targetYear) continue;
+            DayAcc day = acc.computeIfAbsent(c.getIssueDate().toLocalDate(), k -> new DayAcc());
+            day.certificates++;
+            addItem(day, ActivityItemDto.builder()
+                    .type("CERTIFICATE")
+                    .title(c.getName())
+                    .timestamp(c.getIssueDate())
+                    .build());
+        }
+
+        // Badges unlocked.
+        for (UserBadge b : userBadgeRepository.findByUserIdOrderByEarnedAtDesc(userId)) {
+            if (b.getEarnedAt() == null || b.getEarnedAt().getYear() != targetYear) continue;
+            DayAcc day = acc.computeIfAbsent(b.getEarnedAt().toLocalDate(), k -> new DayAcc());
+            day.badges++;
+            addItem(day, ActivityItemDto.builder()
+                    .type("BADGE")
+                    .title(b.getTitle())
+                    .timestamp(b.getEarnedAt())
+                    .build());
+        }
+
+        // Assessment attempts (day the candidate registered for / took it).
+        for (AssessmentParticipant p : assessmentParticipantRepository
+                .findByEmailIgnoreCaseOrderByRegisteredAtDesc(user.getEmail())) {
+            if (p.getRegisteredAt() == null || p.getRegisteredAt().getYear() != targetYear) continue;
+            DayAcc day = acc.computeIfAbsent(p.getRegisteredAt().toLocalDate(), k -> new DayAcc());
+            day.assessments++;
+            addItem(day, ActivityItemDto.builder()
+                    .type("ASSESSMENT")
+                    .title(p.getAssessment() != null ? p.getAssessment().getName() : null)
+                    .status(p.getStatus() != null ? p.getStatus().name() : null)
+                    .timestamp(p.getRegisteredAt())
+                    .build());
+        }
+
+        return acc.entrySet().stream()
+                .map(e -> toActivityDay(e.getKey(), e.getValue()))
+                .toList();
+    }
+
+    private void addItem(DayAcc day, ActivityItemDto item) {
+        if (day.items.size() < MAX_ITEMS_PER_DAY) day.items.add(item);
+    }
+
+    private ActivityDayDto toActivityDay(LocalDate date, DayAcc day) {
+        List<ActivityItemDto> items = day.items.stream()
+                .sorted(Comparator.comparing(ActivityItemDto::getTimestamp,
+                        Comparator.nullsLast(Comparator.reverseOrder())))
+                .toList();
+        return ActivityDayDto.builder()
+                .date(date)
+                .solved(day.solved)
+                .xp(day.xp)
+                .submissions(day.submissions)
+                .accepted(day.accepted)
+                .wrong(day.wrong)
+                .certificates(day.certificates)
+                .badges(day.badges)
+                .assessments(day.assessments)
+                .languages(List.copyOf(day.languages))
+                .difficulties(List.copyOf(day.difficulties))
+                .items(items)
+                .build();
     }
 
     private List<SkillProgressDto> buildSkillProgress(Long userId) {

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import api from "../api/axios";
 import Navbar from "../components/Navbar";
@@ -6,53 +7,8 @@ import Sidebar from "../components/Sidebar";
 import CertificateModal from "../components/CertificateModal";
 import { certifications } from "../api/certificationApi";
 import { notify } from "../utils/notify";
+import ActivityCalendar from "../components/ActivityCalendar";
 import "../components/DashboardCard.css";
-
-const HEATMAP_COLORS = [
-  "var(--surface-2)",
-  "var(--color-accent-tint)",
-  "rgba(34,197,94,0.35)",
-  "rgba(34,197,94,0.55)",
-  "var(--color-accent)",
-];
-
-function getHeatColor(count) {
-  if (!count || count <= 0) return HEATMAP_COLORS[0];
-  if (count <= 2) return HEATMAP_COLORS[1];
-  if (count <= 5) return HEATMAP_COLORS[2];
-  if (count <= 10) return HEATMAP_COLORS[3];
-  return HEATMAP_COLORS[4];
-}
-
-/** Build a GitHub-style 7-row × N-week contribution grid (column-major). */
-function generateHeatmapData(activityTimeline) {
-  const map = {};
-  (activityTimeline || []).forEach((a) => {
-    if (a.date) map[a.date] = a.count;
-  });
-
-  const today = new Date();
-  today.setHours(12, 0, 0, 0);
-
-  // Align start to Sunday so columns are full weeks
-  const end = new Date(today);
-  const start = new Date(today);
-  start.setDate(start.getDate() - 364);
-  start.setDate(start.getDate() - start.getDay());
-
-  const days = [];
-  const cursor = new Date(start);
-  while (cursor <= end) {
-    const key = cursor.toISOString().slice(0, 10);
-    days.push({
-      date: key,
-      count: map[key] || 0,
-      day: cursor.getDay(),
-    });
-    cursor.setDate(cursor.getDate() + 1);
-  }
-  return days;
-}
 
 function getBadgeIcon(code) {
   const map = {
@@ -70,13 +26,14 @@ function getBadgeIcon(code) {
 }
 
 function LanguageBar({ label, value, total, color }) {
+  const { t } = useTranslation();
   const pct = total > 0 ? (value / total) * 100 : 0;
   return (
     <div className="language-bar-row">
       <div className="language-bar-header">
         <span className="language-bar-name">{label}</span>
         <span className="language-bar-meta">
-          {value} problem{value !== 1 ? "s" : ""} · {Math.round(pct)}%
+          {value} {t("profile.problem_count", { count: value })} · {Math.round(pct)}%
         </span>
       </div>
       <div className="language-bar-track">
@@ -90,6 +47,7 @@ function LanguageBar({ label, value, total, color }) {
 }
 
 function AchievementCard({ badge, locked }) {
+  const { t } = useTranslation();
   const [imgErr, setImgErr] = useState(false);
   return (
     <div className={`achievement-card ${locked ? "locked" : "unlocked"}`}>
@@ -112,12 +70,13 @@ function AchievementCard({ badge, locked }) {
           {new Date(badge.earnedAt).toLocaleDateString()}
         </div>
       )}
-      {locked && <div className="achievement-locked-hint">Solve more to unlock</div>}
+      {locked && <div className="achievement-locked-hint">{t("profile.unlock_hint")}</div>}
     </div>
   );
 }
 
 function CertificateCard({ cert, onView }) {
+  const { t } = useTranslation();
   return (
     <div className="card card-interactive profile-cert-card" onClick={() => onView(cert)}>
       <div className="profile-cert-badge" aria-hidden>
@@ -143,7 +102,7 @@ function CertificateCard({ cert, onView }) {
             onView(cert);
           }}
         >
-          Preview
+          {t("profile.preview")}
         </button>
         <button
           type="button"
@@ -152,7 +111,7 @@ function CertificateCard({ cert, onView }) {
             e.stopPropagation();
             window.open(certifications.downloadUrl(cert.certificateId), "_blank");
           }}
-          title="Download"
+          title={t("profile.download")}
         >
           ⬇
         </button>
@@ -162,11 +121,12 @@ function CertificateCard({ cert, onView }) {
 }
 
 function EmptyState({ icon, text, sub }) {
+  const { t } = useTranslation();
   return (
     <div className="section-card">
       <div className="profile-empty">
         <div className="profile-empty-icon">{icon || "📭"}</div>
-        <p className="profile-empty-text">{text || "No data yet."}</p>
+        <p className="profile-empty-text">{text || t("profile.no_data")}</p>
         {sub && <p className="profile-empty-sub">{sub}</p>}
       </div>
     </div>
@@ -183,35 +143,6 @@ function Section({ title, children, bodyClassName = "" }) {
       )}
       <div className={`section-body ${bodyClassName}`.trim()}>{children}</div>
     </section>
-  );
-}
-
-function Heatmap({ data }) {
-  return (
-    <>
-      <div className="profile-heatmap-scroll">
-        <div
-          className="profile-heatmap"
-          style={{ gridTemplateColumns: `repeat(${Math.ceil(data.length / 7)}, 11px)` }}
-        >
-          {data.map((d) => (
-            <div
-              key={d.date}
-              className="profile-heatmap-cell"
-              style={{ background: getHeatColor(d.count) }}
-              title={`${d.date}: ${d.count} submission${d.count !== 1 ? "s" : ""}`}
-            />
-          ))}
-        </div>
-      </div>
-      <div className="profile-heatmap-legend">
-        <span>Less</span>
-        {HEATMAP_COLORS.map((c, i) => (
-          <div key={i} className="profile-heatmap-legend-cell" style={{ background: c }} />
-        ))}
-        <span>More</span>
-      </div>
-    </>
   );
 }
 
@@ -238,16 +169,19 @@ function getWeeklySolved(activityTimeline) {
 }
 
 export default function Profile() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [user, setUser] = useState({});
   const [profile, setProfile] = useState({});
   const [tab, setTab] = useState("overview");
   const [viewCert, setViewCert] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [schedule, setSchedule] = useState([]);
   const [showEditModal, setShowEditModal] = useState(false);
   const [editNameValue, setEditNameValue] = useState("");
   const [editAvatarValue, setEditAvatarValue] = useState("");
   const [savingProfile, setSavingProfile] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const isAdmin = (user.role || "").toUpperCase() === "ADMIN";
 
   const loadProfile = useCallback(async () => {
@@ -259,6 +193,11 @@ export default function Profile() {
       setProfile(data);
       setEditNameValue(data.fullName || "");
       setEditAvatarValue(data.avatarUrl || "");
+      // Schedule summary — upcoming tasks, reminders and assessments.
+      api
+        .get("/calendar/upcoming", { params: { limit: 8 } })
+        .then((r) => setSchedule(r.data?.data || []))
+        .catch(() => setSchedule([]));
     } catch (err) {
       console.log(err);
     } finally {
@@ -269,7 +208,7 @@ export default function Profile() {
   const saveProfile = useCallback(async () => {
     const trimmed = editNameValue.trim();
     if (!trimmed) {
-      notify.error("Name cannot be empty");
+      notify.error(t("profile.name_empty"));
       return;
     }
     try {
@@ -277,16 +216,46 @@ export default function Profile() {
       const body = { fullName: trimmed };
       if (editAvatarValue) body.avatarUrl = editAvatarValue;
       await api.put("/profile", body);
-      setProfile(prev => ({ ...prev, fullName: trimmed, avatarUrl: editAvatarValue || prev.avatarUrl }));
-      setUser(prev => ({ ...prev, fullName: trimmed, avatarUrl: editAvatarValue || prev.avatarUrl }));
+      const newAvatarUrl = editAvatarValue || profile.avatarUrl || "";
+      setProfile(prev => ({ ...prev, fullName: trimmed, avatarUrl: newAvatarUrl }));
+      setUser(prev => ({ ...prev, fullName: trimmed, avatarUrl: newAvatarUrl }));
+      if (newAvatarUrl) localStorage.setItem("avatarUrl", newAvatarUrl);
+      else localStorage.removeItem("avatarUrl");
       setShowEditModal(false);
-      notify.success("Profile updated successfully");
-    } catch (err) {
-      notify.error("Failed to update profile");
+      notify.success(t("profile.updated"));
+    } catch {
+      notify.error(t("profile.update_failed"));
     } finally {
       setSavingProfile(false);
     }
-  }, [editNameValue, editAvatarValue, profile]);
+  }, [editNameValue, editAvatarValue, profile, t]);
+
+  const handleAvatarFile = useCallback(async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      notify.error(t("profile.image_required"));
+      return;
+    }
+    try {
+      setUploadingAvatar(true);
+      const formData = new FormData();
+      formData.append("file", file);
+      const res = await api.post("/profile/avatar", formData);
+      const newUrl = res.data?.data?.avatarUrl;
+      if (!newUrl) throw new Error("No avatar URL returned");
+      setEditAvatarValue(newUrl);
+      setProfile(prev => ({ ...prev, avatarUrl: newUrl }));
+      setUser(prev => ({ ...prev, avatarUrl: newUrl }));
+      localStorage.setItem("avatarUrl", newUrl);
+      notify.success(t("profile.picture_uploaded"));
+    } catch {
+      notify.error(t("profile.picture_failed"));
+    } finally {
+      setUploadingAvatar(false);
+    }
+  }, [t]);
 
   useEffect(() => {
     loadProfile();
@@ -324,10 +293,7 @@ export default function Profile() {
   } = profile;
 
   const initial = (fullName || "U").charAt(0).toUpperCase();
-  const heatmapData = useMemo(
-    () => generateHeatmapData(activityTimeline),
-    [activityTimeline]
-  );
+  const avatarUrl = profile.avatarUrl || "";
   const timelineGroups = useMemo(
     () => groupActivityByDate(activityTimeline),
     [activityTimeline]
@@ -349,15 +315,35 @@ export default function Profile() {
   const weeklyGoal = 5;
   const weeklyPct = Math.min((weeklySolved / weeklyGoal) * 100, 100);
 
+  const nowD = new Date();
+  const todayIso = `${nowD.getFullYear()}-${String(nowD.getMonth() + 1).padStart(2, "0")}-${String(nowD.getDate()).padStart(2, "0")}`;
+  const todaysTasks = schedule.filter((s) => s.kind === "TASK" && s.at && s.at.slice(0, 10) === todayIso);
+  const upcomingTasks = schedule.filter((s) => s.kind === "TASK" && !(s.at && s.at.slice(0, 10) === todayIso));
+  const nextReminder = schedule.find((s) => s.kind === "REMINDER");
+  const upcomingAssessments = schedule.filter((s) => s.kind === "ASSESSMENT");
+  const scheduleColor = (kind) =>
+    kind === "REMINDER" ? "var(--color-error)"
+      : kind === "ASSESSMENT" ? "var(--color-primary-soft)"
+        : kind === "CERTIFICATE" ? "#D97706"
+          : kind === "CONTEST" ? "#F97316"
+            : kind === "TASK" ? "var(--color-primary)"
+              : "var(--color-secondary)";
+  const scheduleWhen = (at) => {
+    if (!at) return "";
+    const d = new Date(at);
+    const time = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    return d.toDateString() === new Date().toDateString() ? time : d.toLocaleDateString([], { weekday: "short", day: "numeric" }) + " · " + time;
+  };
+
   const tabs = isAdmin
-    ? [{ key: "overview", label: "Overview" }]
+    ? [{ key: "overview", label: t("profile.tab_overview") }]
     : [
-        { key: "overview", label: "Overview" },
-        { key: "badges", label: `Achievements (${badges.length})` },
-        { key: "certificates", label: `Certificates (${certificates.length})` },
-        { key: "skill-paths", label: "Skill Paths" },
-        { key: "assessments", label: "Assessments" },
-        { key: "activity", label: "Activity" },
+        { key: "overview", label: t("profile.tab_overview") },
+        { key: "badges", label: t("profile.tab_achievements", { count: badges.length }) },
+        { key: "certificates", label: t("profile.tab_certificates", { count: certificates.length }) },
+        { key: "skill-paths", label: t("profile.tab_skill_paths") },
+        { key: "assessments", label: t("profile.tab_assessments") },
+        { key: "activity", label: t("profile.tab_activity") },
       ];
 
   return (
@@ -371,17 +357,20 @@ export default function Profile() {
             <div className="profile-hero-main">
               <div className="profile-hero-top">
                 <div className="profile-hero-avatar" aria-hidden>
-                  {initial}
+                  <span className="profile-hero-avatar-fallback">{initial}</span>
+                  {avatarUrl && (
+                    <img src={avatarUrl} alt="" className="profile-hero-avatar-img" onError={e => { e.target.style.display = "none"; }} />
+                  )}
                 </div>
                 <div className="profile-hero-info">
                   <div className="profile-hero-name-wrap">
-                    <h1 className="profile-hero-name">{loading ? "Loading…" : fullName}</h1>
+                    <h1 className="profile-hero-name">{loading ? t("profile.loading") : fullName}</h1>
                     {!loading && (
                       <button
                         className="profile-edit-btn"
                         onClick={() => { setEditNameValue(fullName); setEditAvatarValue(profile.avatarUrl || ""); setShowEditModal(true); }}
-                        title="Edit profile"
-                        aria-label="Edit profile"
+                        title={t("profile.edit_profile")}
+                        aria-label={t("profile.edit_profile")}
                       >
                         ✎
                       </button>
@@ -390,12 +379,12 @@ export default function Profile() {
                   <p className="profile-hero-email">{loading ? "—" : email}</p>
                   <div className="profile-hero-tags">
                     <span className="badge badge-primary">{role}</span>
-                    {!isAdmin && <span className="badge badge-info">Lv {level}</span>}
+                    {!isAdmin && <span className="badge badge-info">{t("profile.level_short", { level })}</span>}
                     {!isAdmin && (
-                      <span className="badge badge-success">{totalXp} XP</span>
+                      <span className="badge badge-success">{totalXp} {t("profile.xp")}</span>
                     )}
                     {!isAdmin && rank > 0 && (
-                      <span className="badge badge-warning">Rank #{rank}</span>
+                      <span className="badge badge-warning">{t("profile.rank", { rank })}</span>
                     )}
                   </div>
                 </div>
@@ -405,19 +394,19 @@ export default function Profile() {
                 <div className="profile-hero-stats">
                   <div className="profile-hero-stat">
                     <span className="profile-hero-stat-value">{problemsSolved}</span>
-                    <span className="profile-hero-stat-label">Solved</span>
+                    <span className="profile-hero-stat-label">{t("profile.solved")}</span>
                   </div>
                   <div className="profile-hero-stat">
                     <span className="profile-hero-stat-value">{currentStreak}d</span>
-                    <span className="profile-hero-stat-label">Streak</span>
+                    <span className="profile-hero-stat-label">{t("profile.streak")}</span>
                   </div>
                   <div className="profile-hero-stat">
                     <span className="profile-hero-stat-value">{acceptanceRate}%</span>
-                    <span className="profile-hero-stat-label">Accuracy</span>
+                    <span className="profile-hero-stat-label">{t("profile.accuracy")}</span>
                   </div>
                   <div className="profile-hero-stat">
                     <span className="profile-hero-stat-value">{longestStreak}d</span>
-                    <span className="profile-hero-stat-label">Best</span>
+                    <span className="profile-hero-stat-label">{t("profile.best")}</span>
                   </div>
                 </div>
               )}
@@ -427,12 +416,12 @@ export default function Profile() {
               <div className="profile-hero-xp">
                 <div className="profile-hero-xp-header">
                   <span className="profile-hero-xp-label">
-                    Level {level} · {totalXp} Total XP
+                    {t("profile.level_total_xp", { level, xp: totalXp })}
                   </span>
                   <span className="profile-hero-xp-text">
                     {xpToNextLevel > 0
-                      ? `${xpInLevel} / ${xpToNextLevel} XP to Level ${level + 1}`
-                      : "Max level"}
+                      ? t("profile.xp_to_next", { current: xpInLevel, next: xpToNextLevel, level: level + 1 })
+                      : t("profile.max_level")}
                   </span>
                 </div>
                 <div
@@ -441,7 +430,7 @@ export default function Profile() {
                   aria-valuenow={Math.round(xpPct)}
                   aria-valuemin={0}
                   aria-valuemax={100}
-                  aria-label="XP progress"
+                  aria-label={t("profile.xp_progress_aria")}
                 >
                   <div className="profile-hero-xp-fill" style={{ width: `${xpPct}%` }} />
                 </div>
@@ -449,14 +438,82 @@ export default function Profile() {
             )}
           </header>
 
+          {/* Schedule — today's tasks, next reminder, upcoming assessments */}
+          {!isAdmin && schedule.length > 0 && (
+            <div className="profile-schedule">
+              <div className="profile-schedule-head">
+                <h3 className="profile-schedule-title">{t("calendar:today_schedule")}</h3>
+                <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => navigate("/calendar")}>
+                  {t("calendar:view_calendar")}
+                </button>
+              </div>
+              <div className="profile-schedule-grid">
+                <div className="profile-schedule-card">
+                  <span className="profile-schedule-label">{t("calendar:todays_tasks")}</span>
+                  {todaysTasks.length === 0 ? (
+                    <p className="profile-schedule-empty">{t("calendar:today_schedule_empty")}</p>
+                  ) : (
+                    todaysTasks.map((s, i) => (
+                      <div key={i} className="profile-schedule-item">
+                        <i style={{ background: scheduleColor(s.kind) }} />
+                        <span>{s.title}</span>
+                        <em>{scheduleWhen(s.at)}</em>
+                      </div>
+                    ))
+                  )}
+                </div>
+                <div className="profile-schedule-card">
+                  <span className="profile-schedule-label">{t("calendar:upcoming_tasks")}</span>
+                  {upcomingTasks.length === 0 ? (
+                    <p className="profile-schedule-empty">{t("calendar:today_schedule_empty")}</p>
+                  ) : (
+                    upcomingTasks.slice(0, 3).map((s, i) => (
+                      <div key={i} className="profile-schedule-item">
+                        <i style={{ background: scheduleColor(s.kind) }} />
+                        <span>{s.title}</span>
+                        <em>{scheduleWhen(s.at)}</em>
+                      </div>
+                    ))
+                  )}
+                </div>
+                <div className="profile-schedule-card">
+                  <span className="profile-schedule-label">{t("calendar:upcoming_assessments")}</span>
+                  {upcomingAssessments.length === 0 ? (
+                    <p className="profile-schedule-empty">{t("calendar:today_schedule_empty")}</p>
+                  ) : (
+                    upcomingAssessments.map((s, i) => (
+                      <div key={i} className="profile-schedule-item">
+                        <i style={{ background: scheduleColor(s.kind) }} />
+                        <span>{s.title}</span>
+                        <em>{scheduleWhen(s.at)}</em>
+                      </div>
+                    ))
+                  )}
+                </div>
+                <div className="profile-schedule-card">
+                  <span className="profile-schedule-label">{t("calendar:next_reminder")}</span>
+                  {!nextReminder ? (
+                    <p className="profile-schedule-empty">{t("calendar:today_schedule_empty")}</p>
+                  ) : (
+                    <div className="profile-schedule-item">
+                      <i style={{ background: scheduleColor("REMINDER") }} />
+                      <span>{nextReminder.title}</span>
+                      <em>{scheduleWhen(nextReminder.at)}</em>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Goals */}
           {!isAdmin && (
             <div className="profile-goals">
               <div className="profile-goal-card">
-                <p className="profile-goal-title">Current Goal</p>
-                <h4 className="profile-goal-heading">Reach Level {level + 1}</h4>
+                <p className="profile-goal-title">{t("profile.current_goal")}</p>
+                <h4 className="profile-goal-heading">{t("profile.reach_level", { level: level + 1 })}</h4>
                 <p className="profile-goal-sub">
-                  {xpInLevel} / {xpToNextLevel} XP earned
+                  {t("profile.xp_earned", { current: xpInLevel, next: xpToNextLevel })}
                 </p>
                 <div className="profile-goal-bar">
                   <div
@@ -466,10 +523,10 @@ export default function Profile() {
                 </div>
               </div>
               <div className="profile-goal-card">
-                <p className="profile-goal-title">Weekly Goal</p>
-                <h4 className="profile-goal-heading">Solve {weeklyGoal} Problems</h4>
+                <p className="profile-goal-title">{t("profile.weekly_goal")}</p>
+                <h4 className="profile-goal-heading">{t("profile.solve_weekly", { count: weeklyGoal })}</h4>
                 <p className="profile-goal-sub">
-                  {weeklySolved} / {weeklyGoal} completed this week
+                  {t("profile.weekly_completed", { current: weeklySolved, total: weeklyGoal })}
                 </p>
                 <div className="profile-goal-bar">
                   <div
@@ -483,22 +540,22 @@ export default function Profile() {
 
           {/* Tabs */}
           <div className="profile-tabs" role="tablist">
-            {tabs.map((t) => (
+            {tabs.map((tb) => (
               <button
-                key={t.key}
+                key={tb.key}
                 type="button"
                 role="tab"
-                aria-selected={tab === t.key}
-                className={`profile-tab ${tab === t.key ? "is-active" : ""}`}
-                onClick={() => setTab(t.key)}
+                aria-selected={tab === tb.key}
+                className={`profile-tab ${tab === tb.key ? "is-active" : ""}`}
+                onClick={() => setTab(tb.key)}
               >
-                {t.label}
+                {tb.label}
               </button>
             ))}
           </div>
 
           {loading ? (
-            <div className="profile-loading" aria-busy="true" aria-label="Loading profile">
+            <div className="profile-loading" aria-busy="true" aria-label={t("profile.loading_profile")}>
               {Array.from({ length: 4 }).map((_, i) => (
                 <div key={i} className="skeleton profile-loading-block" />
               ))}
@@ -510,51 +567,49 @@ export default function Profile() {
                 <div className="profile-overview-grid">
                   <div className="profile-stack">
                     {!isAdmin && (
-                      <Section title="Coding Statistics">
+                      <Section title={t("profile.coding_stats")}>
                         <div className="profile-stats-grid">
                           <div className="profile-stat-item">
                             <span className="profile-stat-item-value">{problemsSolved}</span>
-                            <span className="profile-stat-item-label">Solved</span>
+                            <span className="profile-stat-item-label">{t("profile.solved")}</span>
                           </div>
                           <div className="profile-stat-item">
                             <span className="profile-stat-item-value">{currentStreak}</span>
-                            <span className="profile-stat-item-label">Streak</span>
+                            <span className="profile-stat-item-label">{t("profile.streak")}</span>
                           </div>
                           <div className="profile-stat-item">
                             <span className="profile-stat-item-value">{longestStreak}</span>
-                            <span className="profile-stat-item-label">Best Streak</span>
+                            <span className="profile-stat-item-label">{t("profile.best_streak")}</span>
                           </div>
                           <div className="profile-stat-item">
                             <span className="profile-stat-item-value">{acceptanceRate}%</span>
-                            <span className="profile-stat-item-label">Accuracy</span>
+                            <span className="profile-stat-item-label">{t("profile.accuracy")}</span>
                           </div>
                           <div className="profile-stat-item">
                             <span className="profile-stat-item-value">{level}</span>
-                            <span className="profile-stat-item-label">Level</span>
+                            <span className="profile-stat-item-label">{t("profile.level")}</span>
                           </div>
                           <div className="profile-stat-item">
                             <span className="profile-stat-item-value">{totalXp}</span>
-                            <span className="profile-stat-item-label">Total XP</span>
+                            <span className="profile-stat-item-label">{t("profile.total_xp")}</span>
                           </div>
                         </div>
                       </Section>
                     )}
 
                     {!isAdmin && (
-                      <Section title="Contribution Graph">
-                        <Heatmap data={heatmapData} />
-                      </Section>
+                      <ActivityCalendar profile={profile} />
                     )}
 
                     {!isAdmin && skillProgress.length > 0 && (
-                      <Section title="Skill Progress">
+                      <Section title={t("profile.skill_progress")}>
                         <div className="language-bars">
                           {skillProgress.map((sp) => (
                             <div key={sp.language} className="language-bar-row">
                               <div className="language-bar-header">
                                 <span className="language-bar-name">{sp.language}</span>
                                 <span className="language-bar-meta">
-                                  {sp.problemsSolved} solved · {sp.acceptanceRate}% acc
+                                  {t("profile.lang_progress", { solved: sp.problemsSolved, acc: sp.acceptanceRate })}
                                 </span>
                               </div>
                               <div className="language-bar-track">
@@ -578,7 +633,7 @@ export default function Profile() {
                     )}
 
                     {!isAdmin && recentActivity.length > 0 && (
-                      <Section title="Recent Activity" bodyClassName="profile-scroll-body">
+                      <Section title={t("dashboard.recent_activity")} bodyClassName="profile-scroll-body">
                         {recentActivity.map((s) => (
                           <div key={s.id} className="profile-recent-item">
                             <div className="profile-recent-item-main">
@@ -598,10 +653,9 @@ export default function Profile() {
                     )}
 
                     {isAdmin && (
-                      <Section title="Admin account">
+                      <Section title={t("profile.admin_account")}>
                         <p className="profile-admin-note">
-                          Admin profiles show account details only. Coding stats, XP, and
-                          achievements are available on learner accounts.
+                          {t("profile.admin_note")}
                         </p>
                       </Section>
                     )}
@@ -609,7 +663,7 @@ export default function Profile() {
 
                   <div className="profile-stack">
                     {!isAdmin && Object.keys(languageBreakdown).length > 0 && (
-                      <Section title="Languages">
+                      <Section title={t("profile.languages")}>
                         <div className="language-bars">
                           {Object.entries(languageBreakdown).map(([lang, count]) => (
                             <LanguageBar
@@ -625,7 +679,7 @@ export default function Profile() {
                     )}
 
                     {!isAdmin && badges.length > 0 && (
-                      <Section title="Recent Badges">
+                      <Section title={t("profile.recent_badges")}>
                         <div className="profile-badge-chips">
                           {badges.slice(0, 4).map((b) => (
                             <div key={b.badgeCode} className="profile-badge-chip">
@@ -635,29 +689,29 @@ export default function Profile() {
                           ))}
                           {badges.length > 4 && (
                             <span className="profile-badge-more">
-                              +{badges.length - 4} more
+                              {t("profile.more_count", { count: badges.length - 4 })}
                             </span>
                           )}
                         </div>
                       </Section>
                     )}
 
-                    <Section title="Profile Info">
+                    <Section title={t("profile.info")}>
                       <div className="profile-info-grid">
                         <div className="profile-info-item">
-                          <span className="profile-info-label">Name</span>
+                          <span className="profile-info-label">{t("profile.name")}</span>
                           <span className="profile-info-value">{fullName}</span>
                         </div>
                         <div className="profile-info-item profile-info-item-wide">
-                          <span className="profile-info-label">Email</span>
+                          <span className="profile-info-label">{t("profile.email")}</span>
                           <span className="profile-info-value">{email}</span>
                         </div>
                         <div className="profile-info-item">
-                          <span className="profile-info-label">Role</span>
+                          <span className="profile-info-label">{t("profile.role")}</span>
                           <span className="profile-info-value">{role}</span>
                         </div>
                         <div className="profile-info-item">
-                          <span className="profile-info-label">Joined</span>
+                          <span className="profile-info-label">{t("profile.joined")}</span>
                           <span className="profile-info-value">
                             {createdAt
                               ? new Date(createdAt).toLocaleDateString()
@@ -666,9 +720,9 @@ export default function Profile() {
                         </div>
                         {!isAdmin && (
                           <div className="profile-info-item">
-                            <span className="profile-info-label">Global Rank</span>
+                            <span className="profile-info-label">{t("profile.global_rank")}</span>
                             <span className="profile-info-value">
-                              #{rank} of {totalUsers}
+                              {t("profile.rank_of", { rank, total: totalUsers })}
                             </span>
                           </div>
                         )}
@@ -684,14 +738,14 @@ export default function Profile() {
                   {badges.length === 0 && lockedAchievements.length === 0 ? (
                     <EmptyState
                       icon="🏆"
-                      text="No achievements yet."
-                      sub="Solve problems to earn badges and achievements!"
+                      text={t("profile.no_badges")}
+                      sub={t("profile.no_badges_sub")}
                     />
                   ) : (
                     <>
                       {badges.length > 0 && (
                         <div className="profile-tab-block">
-                          <h3 className="section-heading-sm">Earned</h3>
+                          <h3 className="section-heading-sm">{t("profile.earned")}</h3>
                           <div className="achievement-grid">
                             {badges.map((b) => (
                               <AchievementCard key={b.badgeCode} badge={b} />
@@ -701,7 +755,7 @@ export default function Profile() {
                       )}
                       {(lockedAchievements || []).length > 0 && (
                         <div className="profile-tab-block">
-                          <h3 className="section-heading-sm">Locked</h3>
+                          <h3 className="section-heading-sm">{t("profile.locked")}</h3>
                           <div className="achievement-grid">
                             {(lockedAchievements || []).map((a, i) => (
                               <AchievementCard
@@ -724,8 +778,8 @@ export default function Profile() {
                   {certificates.length === 0 && allCertifications.length === 0 ? (
                     <EmptyState
                       icon="📜"
-                      text="No certificates yet."
-                      sub="Complete skill paths and challenges to earn certificates."
+                      text={t("profile.no_certs")}
+                      sub={t("profile.no_certs_sub")}
                     />
                   ) : (
                     <>
@@ -742,7 +796,7 @@ export default function Profile() {
                       )}
                       {(allCertifications || []).length > 0 && (
                         <div className="profile-tab-block">
-                          <h3 className="section-heading-sm">Available Certifications</h3>
+                          <h3 className="section-heading-sm">{t("profile.available_certs")}</h3>
                           <div className="profile-certificates-list">
                             {(allCertifications || []).map((c, i) => (
                               <div
@@ -760,7 +814,7 @@ export default function Profile() {
                                 </div>
                                 {c.requiredProblems > 0 && (
                                   <span className="badge badge-muted">
-                                    {c.requiredProblems} problems
+                                    {t("profile.required_problems", { count: c.requiredProblems })}
                                   </span>
                                 )}
                               </div>
@@ -779,8 +833,8 @@ export default function Profile() {
                   {skillPaths.length === 0 ? (
                     <EmptyState
                       icon="🛤️"
-                      text="No skill paths available."
-                      sub="Skill paths help you master specific technologies step by step."
+                      text={t("profile.no_skill_paths")}
+                      sub={t("profile.no_skill_paths_sub")}
                     />
                   ) : (
                     <div className="profile-skill-paths-grid">
@@ -803,8 +857,10 @@ export default function Profile() {
                               <div className="skill-path-info">
                                 <h4 className="skill-path-name">{sp.path.name}</h4>
                                 <p className="skill-path-milestone-count">
-                                  {sp.completedMilestones} / {sp.path.totalMilestones}{" "}
-                                  Milestones
+                                  {t("profile.milestone_count", {
+                                    current: sp.completedMilestones,
+                                    total: sp.path.totalMilestones,
+                                  })}
                                 </p>
                               </div>
                             </div>
@@ -840,17 +896,17 @@ export default function Profile() {
                             <div className="skill-path-footer">
                               {sp.certificateAwarded ? (
                                 <span className="badge badge-success">
-                                  🏅 Certificate Awarded
+                                  🏅 {t("profile.cert_awarded")}
                                 </span>
                               ) : (
-                                <span className="badge badge-muted">{pct}% complete</span>
+                                <span className="badge badge-muted">{t("profile.pct_complete", { pct })}</span>
                               )}
                               <button
                                 type="button"
                                 className="btn btn-primary btn-sm"
                                 onClick={() => navigate(`/skill-path/${encodeURIComponent(sp.path.name)}`)}
                               >
-                                {pct > 0 ? "Continue →" : "Start →"}
+                                {pct > 0 ? t("profile.continue") : t("profile.start")}
                               </button>
                             </div>
                           </div>
@@ -867,8 +923,8 @@ export default function Profile() {
                   {assessmentHistory.length === 0 ? (
                     <EmptyState
                       icon="📋"
-                      text="No assessment history."
-                      sub="Take assessments to showcase your skills to employers."
+                      text={t("profile.no_assessments")}
+                      sub={t("profile.no_assessments_sub")}
                     />
                   ) : (
                     <div className="section-card table-wrap">
@@ -876,12 +932,12 @@ export default function Profile() {
                         <table className="table table-hover align-middle mb-0">
                           <thead>
                             <tr>
-                              <th>Assessment</th>
-                              <th>Organization</th>
-                              <th>Score</th>
-                              <th>Solved</th>
-                              <th>Status</th>
-                              <th>Date</th>
+                              <th>{t("profile.col_assessment")}</th>
+                              <th>{t("profile.col_organization")}</th>
+                              <th>{t("profile.col_score")}</th>
+                              <th>{t("profile.col_solved")}</th>
+                              <th>{t("profile.col_status")}</th>
+                              <th>{t("profile.col_date")}</th>
                             </tr>
                           </thead>
                           <tbody>
@@ -921,71 +977,70 @@ export default function Profile() {
 
               {/* Activity */}
               {tab === "activity" && (
-                <div className="profile-overview-grid">
-                  <div className="profile-stack">
-                    {timelineGroups.length > 0 ? (
-                      <Section title="Activity Timeline" bodyClassName="profile-scroll-body-lg">
-                        <div className="profile-timeline">
-                          {timelineGroups.map(([date, items]) => {
-                            const d = new Date(date);
-                            const day = Number.isNaN(d.getTime()) ? "—" : d.getDate();
-                            const month = Number.isNaN(d.getTime())
-                              ? ""
-                              : d.toLocaleDateString("en-US", { month: "short" });
-                            const total = items.reduce((s, a) => s + (a.count || 0), 0);
-                            return (
-                              <div key={date} className="profile-timeline-day">
-                                <div className="profile-timeline-date">
-                                  <div className="profile-timeline-date-day">{day}</div>
-                                  <div className="profile-timeline-date-month">{month}</div>
-                                </div>
-                                <div className="profile-timeline-items">
-                                  <div className="profile-timeline-item">
-                                    <span className="profile-timeline-item-icon">✔</span>
-                                    <span className="profile-timeline-item-text">
-                                      Solved <strong>{total}</strong> problem
-                                      {total !== 1 ? "s" : ""}
-                                    </span>
+                <>
+                  <ActivityCalendar profile={profile} showInsights />
+
+                  <div className="profile-overview-grid" style={{ marginTop: "var(--space-5)" }}>
+                    <div className="profile-stack">
+                      {timelineGroups.length > 0 ? (
+                        <Section title={t("profile.activity_timeline")} bodyClassName="profile-scroll-body-lg">
+                          <div className="profile-timeline">
+                            {timelineGroups.map(([date, items]) => {
+                              const d = new Date(date);
+                              const day = Number.isNaN(d.getTime()) ? "—" : d.getDate();
+                              const month = Number.isNaN(d.getTime())
+                                ? ""
+                                : d.toLocaleDateString("en-US", { month: "short" });
+                              const total = items.reduce((s, a) => s + (a.count || 0), 0);
+                              return (
+                                <div key={date} className="profile-timeline-day">
+                                  <div className="profile-timeline-date">
+                                    <div className="profile-timeline-date-day">{day}</div>
+                                    <div className="profile-timeline-date-month">{month}</div>
+                                  </div>
+                                  <div className="profile-timeline-items">
+                                    <div className="profile-timeline-item">
+                                      <span className="profile-timeline-item-icon">✔</span>
+                                      <span className="profile-timeline-item-text">
+                                        {t("profile.solved_total", { count: total })}
+                                      </span>
+                                    </div>
                                   </div>
                                 </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </Section>
-                    ) : (
-                      <EmptyState
-                        icon="📊"
-                        text="No activity yet."
-                        sub="Start solving problems to see your activity here."
-                      />
-                    )}
-
-                    <Section title="Contribution Graph">
-                      <Heatmap data={heatmapData} />
-                    </Section>
-                  </div>
-
-                  <div className="profile-stack">
-                    <Section title="Language Stats">
-                      {Object.keys(languageBreakdown).length === 0 ? (
-                        <p className="text-muted mb-0 profile-muted-sm">No data yet.</p>
+                              );
+                            })}
+                          </div>
+                        </Section>
                       ) : (
-                        <div className="language-bars">
-                          {Object.entries(languageBreakdown).map(([lang, count]) => (
-                            <LanguageBar
-                              key={lang}
-                              label={lang}
-                              value={count}
-                              total={langTotal}
-                              color={langColors[lang] || "var(--color-primary)"}
-                            />
-                          ))}
-                        </div>
+                        <EmptyState
+                          icon="📊"
+                          text={t("profile.no_activity")}
+                          sub={t("profile.no_activity_sub")}
+                        />
                       )}
-                    </Section>
+                    </div>
+
+                    <div className="profile-stack">
+                      <Section title={t("profile.lang_stats")}>
+                        {Object.keys(languageBreakdown).length === 0 ? (
+                          <p className="text-muted mb-0 profile-muted-sm">{t("profile.no_data")}</p>
+                        ) : (
+                          <div className="language-bars">
+                            {Object.entries(languageBreakdown).map(([lang, count]) => (
+                              <LanguageBar
+                                key={lang}
+                                label={lang}
+                                value={count}
+                                total={langTotal}
+                                color={langColors[lang] || "var(--color-primary)"}
+                              />
+                            ))}
+                          </div>
+                        )}
+                      </Section>
+                    </div>
                   </div>
-                </div>
+                </>
               )}
             </>
           )}
@@ -997,48 +1052,68 @@ export default function Profile() {
           <div className="pm-dialog" onClick={e => e.stopPropagation()} style={{ maxWidth: 460 }}>
             <div className="pm-header">
               <div>
-                <div className="pm-kicker">Settings</div>
-                <h2 className="pm-title">Edit Profile</h2>
+                <div className="pm-kicker">{t("profile.settings")}</div>
+                <h2 className="pm-title">{t("profile.edit_profile")}</h2>
               </div>
               <button className="pm-close" onClick={() => setShowEditModal(false)}>×</button>
             </div>
             <div className="pm-body">
               <div className="pm-field mb-3">
-                <label className="pm-label">Full Name</label>
+                <label className="pm-label">{t("profile.full_name")}</label>
                 <input
                   className="form-control"
                   value={editNameValue}
                   onChange={e => setEditNameValue(e.target.value)}
-                  placeholder="Your full name"
+                  placeholder={t("profile.full_name_placeholder")}
                   disabled={savingProfile}
                 />
               </div>
               <div className="pm-field mb-3">
-                <label className="pm-label">Profile Picture URL (optional)</label>
-                <input
-                  className="form-control"
-                  value={editAvatarValue}
-                  onChange={e => setEditAvatarValue(e.target.value)}
-                  placeholder="https://example.com/avatar.jpg"
-                  disabled={savingProfile}
-                />
-                {editAvatarValue && (
-                  <div style={{ marginTop: 8, display: "flex", alignItems: "center", gap: 8 }}>
+                <label className="pm-label">{t("profile.picture")}</label>
+                <div className="avatar-upload-row">
+                <div className="avatar-upload-preview">
+                  <span className="profile-hero-avatar-fallback">{initial}</span>
+                  {editAvatarValue && (
                     <img
                       src={editAvatarValue}
-                      alt="Preview"
-                      style={{ width: 40, height: 40, borderRadius: "50%", objectFit: "cover" }}
+                      alt={t("profile.preview_alt")}
                       onError={e => { e.target.style.display = "none"; }}
                     />
-                    <span className="pm-hint">Preview</span>
+                  )}
+                </div>
+                  <div className="avatar-upload-controls">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      id="profile-avatar-input"
+                      style={{ display: "none" }}
+                      onChange={handleAvatarFile}
+                      disabled={savingProfile || uploadingAvatar}
+                    />
+                    <button
+                      type="button"
+                      className="btn btn-outline-secondary"
+                      onClick={() => document.getElementById("profile-avatar-input").click()}
+                      disabled={savingProfile || uploadingAvatar}
+                    >
+                      {uploadingAvatar ? t("profile.uploading") : t("profile.upload")}
+                    </button>
+                    <span className="pm-hint">{t("profile.image_formats")}</span>
                   </div>
-                )}
+                </div>
+                <input
+                  className="form-control mt-2"
+                  value={editAvatarValue}
+                  onChange={e => setEditAvatarValue(e.target.value)}
+                  placeholder={t("profile.url_placeholder")}
+                  disabled={savingProfile}
+                />
               </div>
             </div>
             <div className="pm-footer">
-              <button className="btn btn-secondary" onClick={() => setShowEditModal(false)}>Cancel</button>
+              <button className="btn btn-secondary" onClick={() => setShowEditModal(false)}>{t("profile.cancel")}</button>
               <button className="btn btn-primary" onClick={saveProfile} disabled={savingProfile}>
-                {savingProfile ? "Saving…" : "Save Changes"}
+                {savingProfile ? t("profile.saving") : t("profile.save_changes")}
               </button>
             </div>
           </div>

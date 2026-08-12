@@ -24,4 +24,6 @@ public interface UserCertificateRepository extends JpaRepository<UserCertificate
     int countByManagedCertificationIdIsNotNull();
 
     List<UserCertificate> findByUserIdAndName(Long userId, String name);
+
+    List<UserCertificate> findAllByOrderByIssueDateDesc();
 }

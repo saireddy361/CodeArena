@@ -220,7 +220,7 @@
 }
 
 .sandbox-program-row.is-active .sandbox-program-icon {
-  background: linear-gradient(135deg, var(--primary), #a78bfa);
+  background: linear-gradient(135deg, var(--primary), var(--primary-soft));
   border-color: transparent;
   color: #fff;
 }
@@ -302,9 +302,9 @@
 }
 
 .sandbox-icon-btn-delete:hover {
-  color: var(--danger, #dc2626);
-  border-color: #fca5a5;
-  background: var(--danger-tint, rgba(220, 38, 38, 0.08));
+  color: var(--danger);
+  border-color: var(--danger-glow);
+  background: var(--danger-tint);
 }
 
 .sandbox-empty-list {
@@ -418,23 +418,23 @@
 }
 
 .sandbox-status-pill.is-saved {
-  background: var(--success-tint, rgba(22, 163, 74, 0.12));
-  color: var(--success, #16a34a);
+  background: var(--success-tint);
+  color: var(--success);
 }
 
 .sandbox-status-pill.is-draft {
-  background: var(--warning-tint, rgba(217, 119, 6, 0.12));
-  color: var(--warning, #d97706);
+  background: var(--warning-tint);
+  color: var(--warning);
 }
 
 .sandbox-status-pill.is-ok {
-  background: var(--success-tint, rgba(22, 163, 74, 0.12));
-  color: var(--success, #16a34a);
+  background: var(--success-tint);
+  color: var(--success);
 }
 
 .sandbox-status-pill.is-err {
-  background: var(--danger-tint, rgba(220, 38, 38, 0.1));
-  color: var(--danger, #dc2626);
+  background: var(--danger-tint);
+  color: var(--danger);
 }
 
 .sandbox-tool-btn {
@@ -469,12 +469,12 @@
   align-items: center;
   gap: 8px;
   padding: 8px 14px;
-  background: #1e1e2e;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  background: var(--editor-chrome);
+  border-bottom: 1px solid var(--editor-border);
 }
 
 [data-theme="light"] .sandbox-editor-chrome {
-  background: #2a2d3a;
+  background: var(--editor-chrome);
 }
 
 .sandbox-editor-dots {
@@ -489,13 +489,13 @@
 }
 
 .sandbox-editor-dots span:nth-child(1) {
-  background: #f87171;
+  background: var(--color-error);
 }
 .sandbox-editor-dots span:nth-child(2) {
-  background: #fbbf24;
+  background: var(--color-warning);
 }
 .sandbox-editor-dots span:nth-child(3) {
-  background: #34d399;
+  background: var(--color-accent);
 }
 
 .sandbox-editor-filename {
@@ -503,7 +503,8 @@
   font-family: "JetBrains Mono", ui-monospace, monospace;
   font-size: 0.75rem;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--editor-text);
+  opacity: 0.72;
   letter-spacing: 0.01em;
 }
 
@@ -511,7 +512,7 @@
   margin-left: auto;
   font-size: 0.68rem;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.4);
+  color: var(--editor-muted);
   letter-spacing: 0.02em;
 }
 
@@ -523,7 +524,7 @@
   max-height: min(72vh, 860px);
   position: relative;
   overflow: hidden;
-  background: #1e1e1e;
+  background: var(--editor-bg);
 }
 
 /* Monaco mount node fills the pane; scrolling is handled by the editor */
@@ -638,7 +639,7 @@
 }
 
 .sandbox-terminal-log.is-error {
-  color: var(--danger, #dc2626);
+  color: var(--danger);
 }
 
 .sandbox-terminal-log.is-running {

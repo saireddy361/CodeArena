@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { Trans, useTranslation } from "react-i18next";
 import api from "../../api/axios";
 import { notify } from "../../utils/notify";
+import { useTheme } from "../../context/ThemeContext";
 
 const GIS_SRC = "https://accounts.google.com/gsi/client";
 
@@ -31,9 +33,12 @@ function loadGisScript() {
 
 function applySession(data, email) {
   localStorage.setItem("token", data.token);
+  localStorage.setItem("ca:ai:just-logged-in", "1"); // greeting bubble for the AI assistant
   localStorage.setItem("role", data.role);
   localStorage.setItem("fullName", data.fullName);
   if (email) localStorage.setItem("email", email);
+  if (data.avatarUrl) localStorage.setItem("avatarUrl", data.avatarUrl);
+  else localStorage.removeItem("avatarUrl");
 }
 
 /**
@@ -52,7 +57,9 @@ function isRealGoogleClientId(value) {
 }
 
 export default function GoogleAuthButton({ mode = "login", className = "" }) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
+  const { theme } = useTheme();
   const btnHostRef = useRef(null);
   const [enabled, setEnabled] = useState(false);
   const [ready, setReady] = useState(false);
@@ -84,7 +91,7 @@ export default function GoogleAuthButton({ mode = "login", className = "" }) {
           client_id: clientId,
           callback: async (response) => {
             if (!response?.credential) {
-              notify.error("Google sign-in was cancelled");
+              notify.error(t("auth.google_cancelled"));
               return;
             }
             try {
@@ -105,7 +112,9 @@ export default function GoogleAuthButton({ mode = "login", className = "" }) {
               }
               applySession(data, email);
               notify.success(
-                mode === "register" ? "Account ready — welcome!" : "Welcome back!"
+                mode === "register"
+                  ? t("auth.account_ready_welcome")
+                  : t("messages.welcome_back")
               );
               if (data.role === "ADMIN") navigate("/admin");
               else navigate("/dashboard");
@@ -113,7 +122,7 @@ export default function GoogleAuthButton({ mode = "login", className = "" }) {
               notify.error(
                 err.response?.data?.message ||
                   err.response?.data ||
-                  "Google sign-in failed"
+                  t("auth.google_sign_in_failed")
               );
             } finally {
               setBusy(false);
@@ -127,7 +136,7 @@ export default function GoogleAuthButton({ mode = "login", className = "" }) {
         btnHostRef.current.innerHTML = "";
         window.google.accounts.id.renderButton(btnHostRef.current, {
           type: "standard",
-          theme: "outline",
+          theme: theme === "dark" ? "filled_black" : "outline",
           size: "large",
           text: mode === "register" ? "signup_with" : "continue_with",
           shape: "rectangular",
@@ -147,7 +156,7 @@ export default function GoogleAuthButton({ mode = "login", className = "" }) {
     return () => {
       cancelled = true;
     };
-  }, [clientId, mode, navigate]);
+  }, [clientId, mode, navigate, t, theme]);
 
   if (!enabled && !clientId) {
     return null;
@@ -158,9 +167,14 @@ export default function GoogleAuthButton({ mode = "login", className = "" }) {
     if (import.meta.env.DEV) {
       return (
         <p className="google-auth-hint text-muted text-center">
-          Google sign-in is not configured. Set a real{" "}
-          <code>VITE_GOOGLE_CLIENT_ID</code> in <code>frontend/.env</code> and{" "}
-          <code>app.google.client-id</code> on the backend (same Client ID).
+          <Trans
+            i18nKey="auth.google_not_configured"
+            components={[
+              <code key="c1" />,
+              <code key="c2" />,
+              <code key="c3" />,
+            ]}
+          />
         </p>
       );
     }
@@ -176,10 +190,16 @@ export default function GoogleAuthButton({ mode = "login", className = "" }) {
       />
       {!ready && (
         <button type="button" className="btn btn-google w-100" disabled>
-          Loading Google…
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path fill="#4285F4" d="M23.5 12.27c0-.85-.08-1.66-.22-2.45H12v4.64h6.45a5.52 5.52 0 0 1-2.4 3.62v3h3.87c2.27-2.1 3.58-5.18 3.58-8.81z" />
+            <path fill="#34A853" d="M12 24c3.24 0 5.96-1.08 7.95-2.91l-3.87-3c-1.08.72-2.45 1.15-4.08 1.15-3.13 0-5.79-2.12-6.74-4.96H1.29v3.1A12 12 0 0 0 12 24z" />
+            <path fill="#FBBC05" d="M5.26 14.28a7.2 7.2 0 0 1 0-4.56v-3.1H1.29a12 12 0 0 0 0 10.76l3.97-3.1z" />
+            <path fill="#EA4335" d="M12 4.76c1.77 0 3.35.61 4.6 1.8l3.43-3.43A11.97 11.97 0 0 0 12 0 12 12 0 0 0 1.29 6.62l3.97 3.1C6.21 6.88 8.87 4.76 12 4.76z" />
+          </svg>
+          {t("auth.loading_google")}
         </button>
       )}
-      {busy && <p className="google-auth-busy">Signing you in…</p>}
+      {busy && <p className="google-auth-busy">{t("auth.google_signing_in")}</p>}
     </div>
   );
 }

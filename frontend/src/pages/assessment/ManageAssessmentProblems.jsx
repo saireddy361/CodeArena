@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import Navbar from "../../components/Navbar";
 import Sidebar from "../../components/Sidebar";
 import AssessmentProblemManager from "../../components/AssessmentProblemManager";
@@ -9,6 +10,7 @@ import { notify } from "../../utils/notify";
 import "../../styles/assessment.css";
 
 export default function ManageAssessmentProblems() {
+  const { t } = useTranslation();
   const { id } = useParams();
   const navigate = useNavigate();
   const [detail, setDetail] = useState(null);
@@ -235,7 +237,7 @@ export default function ManageAssessmentProblems() {
               </div>
             </div>
 
-            <div className="asmt-mp-summary" style={{ gap: "var(--space-4)", marginBottom: "var(--space-6)" }}>
+            <div className="asmt-mp-summary" style={{ gap: "var(--space-5)", marginBottom: "var(--space-6)" }}>
               <div className="asmt-mp-summary-stat" style={{ padding: "var(--space-4) var(--space-6)" }}>
                 <span className="asmt-mp-summary-value">{linkedProblems.length}</span>
                 <span className="asmt-mp-summary-label">Problems</span>

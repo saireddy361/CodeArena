@@ -11,6 +11,7 @@
     "assessments": "Assessments",
     "submissions": "Submissions",
     "leaderboard": "Leaderboard",
+    "calendar": "Calendar",
     "profile": "Profile",
     "logout": "Logout",
     "admin": "Admin",
@@ -18,11 +19,14 @@
     "certifications": "Certifications",
     "analytics": "Analytics",
     "assets": "Assets",
+    "support": "Support Center",
+    "adminSupport": "Admin Support",
     "login": "Login",
     "register": "Register",
     "user": "User",
     "role_admin": "Admin",
-    "role_user": "User"
+    "role_user": "User",
+    "toggle": "Toggle menu"
   },
   "home": {
     "hero_title": "Code, Compete & Grow",
@@ -103,7 +107,410 @@
     "footer_forgot_pw": "Forgot password",
     "footer_docs": "Documentation",
     "footer_contact": "Contact",
-    "footer_powered": "Powered by Judge0 · AI review ready"
+    "footer_powered": "Powered by Judge0 · AI review ready",
+    "platform_heading": "One platform, every coding moment",
+    "platform_desc": "From daily practice to high-stakes hiring assessments — practice, learn, and get evaluated in one place.",
+    "platform_points": [
+      "Adaptive practice with instant Judge0 evaluation",
+      "Skill paths with milestones and rewards",
+      "Verified certificates you can share",
+      "Anti-cheat protected assessments"
+    ],
+    "why_heading": "Why teams choose CodeArena",
+    "why_desc": "Built for recruiters, educators, and developers who take coding seriously.",
+    "why_points_title_1": "Automate the boring parts",
+    "why_points_desc_1": "Invitations, timing, evaluation, and result export run themselves — you focus on the people.",
+    "why_points_title_2": "Fair by design",
+    "why_points_desc_2": "Personal timers, anti-cheat detection, and live monitoring keep every candidate on a level field.",
+    "why_points_title_3": "Built to grow with you",
+    "why_points_desc_3": "From a single campus drive to enterprise hiring — scale without changing platforms.",
+    "stats_heading": "CodeArena by the numbers",
+    "companies_heading": "Trusted by teams, campuses, and hiring events",
+    "companies_desc": "Organizations run coding assessments on CodeArena every day.",
+    "testimonials_heading": "Loved by developers and recruiters",
+    "testimonials_desc": "Here is what the CodeArena community says.",
+    "paths_heading": "Structured skill paths",
+    "paths_desc": "Follow guided learning paths from fundamentals to advanced system design.",
+    "paths_1_title": "DSA Foundations",
+    "paths_1_desc": "Arrays, strings, recursion, and complexity — the fundamentals.",
+    "paths_2_title": "System Design",
+    "paths_2_desc": "Design scalable systems with clean architecture thinking.",
+    "paths_3_title": "Interview Prep",
+    "paths_3_desc": "Timed problems and hints modeled on real interviews.",
+    "paths_4_title": "AI & ML Basics",
+    "paths_4_desc": "From models to pipelines — get fluent with applied AI.",
+    "cert_heading": "Earn verifiable certificates",
+    "cert_desc": "Every completed skill path and assessment can earn a shareable, verifiable certificate.",
+    "cert_cta": "Start a skill path",
+    "ai_heading": "An AI assistant in your corner",
+    "ai_desc": "Get instant code review, hints, and explanations the moment you need them — right next to your code.",
+    "ai_cta": "Meet the assistant",
+    "support_heading": "Support when you need it",
+    "support_desc": "A dedicated support center with tickets and notifications so you are never stuck.",
+    "support_cta": "Open support",
+    "testimonial_1_quote": "CodeArena cut our hiring cycle from two weeks to three days. The anti-cheat and live board are game-changers.",
+    "testimonial_1_name": "Aisha K.",
+    "testimonial_1_role": "Engineering Manager, NovaTech",
+    "testimonial_2_quote": "My students finally practice daily because the progress, XP, and certificates keep them hooked.",
+    "testimonial_2_name": "Rahul S.",
+    "testimonial_2_role": "CS Professor, Southern Institute",
+    "testimonial_3_quote": "The AI review on every submission turned my interview prep into a coaching loop. Highly recommended.",
+    "testimonial_3_name": "Priya M.",
+    "testimonial_3_role": "SDE, ByteWorks",
+    "stat_problems_v": "150+",
+    "stat_problems_vl": "Curated problems",
+    "stat_langs_v": "10",
+    "stat_langs_vl": "Languages supported",
+    "stat_uptime_v": "99.9%",
+    "stat_uptime_vl": "Platform uptime",
+    "stat_devs_v": "18k+",
+    "stat_devs_vl": "Developers onboarded"
+  },
+  "home2": {
+    "nav_features": "Features",
+    "nav_paths": "Skill Paths",
+    "nav_assessments": "Assessments",
+    "nav_certificates": "Certificates",
+    "nav_pricing": "Pricing",
+    "nav_about": "About",
+    "nav_support": "Support",
+    "pricing_soon": "Coming Soon",
+    "login": "Login",
+    "get_started": "Get Started",
+    "start_coding": "Start Coding",
+    "watch_demo": "Watch Demo",
+    "editor_accepted": "Accepted",
+    "hero_badge": "Interview prep, reimagined",
+    "hero_line_1": "Become Interview",
+    "hero_line_2": "Ready with",
+    "hero_accent": "CodeArena",
+    "hero_subtitle": "Practice coding problems, participate in real assessments, earn verified certificates, and track every step of your progress — everything you need to prepare for placements, in one premium platform.",
+    "hero_trust": "Trusted by 1,000+ learners",
+    "hero_trust_alt": "Join them today",
+    "stats_heading": "Built to move fast",
+    "stats_subheading": "Numbers that speak for themselves.",
+    "stats": [
+      {
+        "value": 150,
+        "suffix": "+",
+        "label": "Problems"
+      },
+      {
+        "value": 10,
+        "suffix": "+",
+        "label": "Programming Languages"
+      },
+      {
+        "value": 500,
+        "suffix": "+",
+        "label": "Assessments"
+      },
+      {
+        "value": 1000,
+        "suffix": "+",
+        "label": "Users"
+      },
+      {
+        "value": 5000,
+        "suffix": "+",
+        "label": "Submissions"
+      }
+    ],
+    "features_heading": "Everything you need to level up",
+    "features_subheading": "A complete interview-prep platform — practice, assess, and earn recognition from one beautiful workspace.",
+    "features": [
+      {
+        "title": "Code Practice",
+        "desc": "Solve 150+ curated problems across 10+ languages with instant Judge0 evaluation, hints, and editorials.",
+        "icon": "code"
+      },
+      {
+        "title": "Assessments",
+        "desc": "Join campus drives, company tests, and interview assessments with live leaderboards and anti-cheat protection.",
+        "icon": "assessment"
+      },
+      {
+        "title": "Online Compiler",
+        "desc": "Write, run, and save programs in your browser with interactive input across a dozen languages.",
+        "icon": "compiler"
+      },
+      {
+        "title": "Certificates",
+        "desc": "Earn premium, QR-verified certificates you can download as PDF and share anywhere.",
+        "icon": "certificate"
+      },
+      {
+        "title": "Skill Paths",
+        "desc": "Follow guided roadmaps for Java, Python, DSA, SQL, AWS, React, and Spring Boot with milestones.",
+        "icon": "path"
+      },
+      {
+        "title": "Analytics",
+        "desc": "Track XP, streaks, accuracy, and difficulty breakdowns with beautiful, live charts.",
+        "icon": "analytics"
+      },
+      {
+        "title": "AI Assistant",
+        "desc": "Get instant AI code reviews, hints, and answers about your progress — right next to your code.",
+        "icon": "ai"
+      },
+      {
+        "title": "Support Center",
+        "desc": "A dedicated support hub with tickets and notifications so you're never stuck.",
+        "icon": "support"
+      }
+    ],
+    "how_heading": "From zero to hired",
+    "how_subheading": "A guided path that turns daily practice into real interview readiness.",
+    "how_steps": [
+      {
+        "title": "Create Account",
+        "desc": "Sign up free in seconds and set up your learner profile."
+      },
+      {
+        "title": "Practice",
+        "desc": "Solve problems daily and build momentum with streaks."
+      },
+      {
+        "title": "Gain XP",
+        "desc": "Earn XP, level up, and climb global leaderboards."
+      },
+      {
+        "title": "Earn Certificates",
+        "desc": "Finish skill paths and unlock verifiable certificates."
+      },
+      {
+        "title": "Attend Assessments",
+        "desc": "Take real campus and company tests under timed conditions."
+      },
+      {
+        "title": "Get Hired",
+        "desc": "Walk into interviews with proof of your skills."
+      }
+    ],
+    "showcase_heading": "One platform for every coding moment",
+    "showcase_subheading": "From daily practice to high-stakes hiring assessments — everything in one seamless workspace.",
+    "showcase": [
+      {
+        "kicker": "Track everything",
+        "title": "A dashboard that understands you",
+        "desc": "XP, levels, streaks, badges, difficulty breakdowns, and recent activity — all at a glance.",
+        "points": [
+          "Live XP and level progress",
+          "Weekly activity heatmap",
+          "Badges and achievements"
+        ],
+        "tab": "dashboard"
+      },
+      {
+        "kicker": "Practice hard",
+        "title": "Solve real problems, get real feedback",
+        "desc": "150+ hand-curated problems with sample and hidden test cases, evaluated instantly.",
+        "points": [
+          "Multi-language support",
+          "Instant Judge0 verdicts",
+          "Hints and editorials"
+        ],
+        "tab": "problems"
+      },
+      {
+        "kicker": "Get assessed",
+        "title": "Hiring-grade assessments",
+        "desc": "Invitation-only campus drives and company tests with personal timers and live monitoring.",
+        "points": [
+          "Anti-cheat detection",
+          "Live host dashboard",
+          "Automatic winners"
+        ],
+        "tab": "assessment"
+      },
+      {
+        "kicker": "Get recognized",
+        "title": "Certificates you can prove",
+        "desc": "Premium, QR-verified certificates that recruiters can check in seconds.",
+        "points": [
+          "One-click PDF download",
+          "QR verification",
+          "Shareable links"
+        ],
+        "tab": "certificates"
+      },
+      {
+        "kicker": "Get unstuck",
+        "title": "An AI coach in your corner",
+        "desc": "Instant reviews, hints, and answers about your progress — whenever you need them.",
+        "points": [
+          "Code reviews on every submission",
+          "Progress-aware answers",
+          "Always available"
+        ],
+        "tab": "ai"
+      }
+    ],
+    "ai_heading": "CodeArena AI",
+    "ai_subheading": "Your personal interview coach. Ask anything about your progress.",
+    "ai_title": "Ask CodeArena AI",
+    "ai_placeholder": "Ask about your progress…",
+    "ai_send": "Send",
+    "ai_online": "Online",
+    "ai_quick": [
+      "How many Java problems have I solved?",
+      "What's my next assessment?",
+      "Recommend SQL practice for me.",
+      "Explain how XP works."
+    ],
+    "ai_responses": [
+      "You've solved 14 Java problems this month — 6 more than last month. Want a targeted Java practice plan?",
+      "Your next assessment, 'HackerRank Style – Company Test', starts in 2 days. I've added it to your schedule.",
+      "Based on your progress, I'd recommend the SQL skill path — you're 86% through and one milestone from a certificate.",
+      "XP is earned per accepted submission: harder problems award more. You're 120 XP from Level 8 — just 2 medium problems away."
+    ],
+    "assess_heading": "Hiring assessments that feel like the real thing",
+    "assess_subheading": "Campus drives, company tests, and interview assessments — with integrity built in.",
+    "assess_points": [
+      {
+        "title": "Campus Hiring",
+        "desc": "Invitation-only drives with unique secret codes for every candidate."
+      },
+      {
+        "title": "Company Tests",
+        "desc": "Branded, timed tests with automatic evaluation and results export."
+      },
+      {
+        "title": "Interview Assessments",
+        "desc": "Personal timers and live monitoring for a fair field."
+      },
+      {
+        "title": "Anti-Cheat",
+        "desc": "Tab-switch, blur, fullscreen, and DevTools detection with auto-submit."
+      },
+      {
+        "title": "Custom Problems",
+        "desc": "Bring your own problems, languages, and hidden test cases."
+      },
+      {
+        "title": "Candidate Reports",
+        "desc": "Live leaderboards, winners, and exportable CSV results."
+      }
+    ],
+    "cert_heading": "Certificates worth showing off",
+    "cert_subheading": "Premium, gold-accented certificates with QR verification and one-click PDF download.",
+    "cert_bullets": [
+      "QR code verification",
+      "Download as PDF",
+      "Shareable public link",
+      "Awarded for skill paths & assessments"
+    ],
+    "cert_cta": "Earn your first certificate",
+    "paths_heading": "Guided skill paths that keep you on track",
+    "paths_subheading": "Pick a roadmap, follow the milestones, and earn a certificate at the end.",
+    "paths": [
+      {
+        "name": "Java",
+        "meta": "24 milestones",
+        "progress": 72
+      },
+      {
+        "name": "Python",
+        "meta": "20 milestones",
+        "progress": 58
+      },
+      {
+        "name": "DSA",
+        "meta": "32 milestones",
+        "progress": 41
+      },
+      {
+        "name": "SQL",
+        "meta": "18 milestones",
+        "progress": 86
+      },
+      {
+        "name": "AWS",
+        "meta": "16 milestones",
+        "progress": 35
+      },
+      {
+        "name": "React",
+        "meta": "22 milestones",
+        "progress": 49
+      },
+      {
+        "name": "Spring Boot",
+        "meta": "26 milestones",
+        "progress": 27
+      }
+    ],
+    "testimonials_heading": "Loved by learners and recruiters",
+    "testimonials_subheading": "Here's what the CodeArena community says.",
+    "testimonials": [
+      {
+        "quote": "CodeArena turned my last two months of prep into a focused sprint. The assessments felt exactly like my real interviews.",
+        "name": "Aisha K.",
+        "role": "SDE at NovaTech"
+      },
+      {
+        "quote": "The skill paths and certificates got my students practicing daily. Placement readiness improved dramatically this year.",
+        "name": "Rahul S.",
+        "role": "CS Professor"
+      },
+      {
+        "quote": "The AI assistant reviewed every submission like a senior engineer. It's the closest thing to a personal mentor.",
+        "name": "Priya M.",
+        "role": "SDE at ByteWorks"
+      }
+    ],
+    "faq_heading": "Frequently asked questions",
+    "faq_subheading": "Everything you need to know before you start.",
+    "faq": [
+      {
+        "q": "Is CodeArena free to use?",
+        "a": "Yes — creating an account, practicing problems, following skill paths, and earning certificates are completely free. Organization-grade assessments are available for hosts."
+      },
+      {
+        "q": "How do I earn a certificate?",
+        "a": "Complete all milestones in a skill path or finish top of an assessment. Certificates are generated instantly and can be verified with a QR code."
+      },
+      {
+        "q": "Can I participate in assessments without an account?",
+        "a": "Yes. Guest participants can join invitation-only assessments using a join code and secret code — no CodeArena account required."
+      },
+      {
+        "q": "Which programming languages are supported?",
+        "a": "10+ languages including Java, Python, C, C++, JavaScript, SQL, and more, evaluated by the Judge0 engine."
+      },
+      {
+        "q": "How does anti-cheat protection work?",
+        "a": "We detect tab switches, window blur, fullscreen exits, copy/paste, and DevTools usage — with configurable actions including auto-submit."
+      },
+      {
+        "q": "Can organizations brand their assessments?",
+        "a": "Absolutely. Companies and colleges can add their logo, colors, and recruitment year to every page of their assessment."
+      }
+    ],
+    "cta_heading": "Ready to become interview ready?",
+    "cta_subheading": "Join 1,000+ learners practicing, assessing, and getting hired with CodeArena.",
+    "cta_primary": "Get Started",
+    "cta_secondary": "Sign In",
+    "footer_tagline": "Practice · Assess · Get Hired",
+    "footer_desc": "The premium coding platform that takes you from daily practice to interview-ready — with assessments, certificates, and AI coaching.",
+    "footer_product": "Product",
+    "footer_company": "Platform",
+    "footer_resources": "Resources",
+    "footer_contact": "Contact",
+    "footer_features": "Features",
+    "footer_assessments": "Assessments",
+    "footer_certificates": "Certificates",
+    "footer_pricing": "Pricing",
+    "footer_about": "About",
+    "footer_support": "Support Center",
+    "footer_problems": "Problems",
+    "footer_compiler": "Online Compiler",
+    "footer_leaderboard": "Leaderboard",
+    "footer_forgot_pw": "Forgot Password",
+    "footer_terms": "Terms of Service",
+    "footer_privacy": "Privacy Policy",
+    "footer_rights": "All rights reserved."
   },
   "dashboard": {
     "welcome_back": "Welcome back, {{name}}",
@@ -142,10 +549,11 @@
     "xp_progress": "XP progress to next level",
     "activity_overview": "Activity overview",
     "xp_to_next": "{{count}} XP to next level",
-    "level_xp": "Level {{level}} — {{xp}} XP"
+    "level_xp": "Level {{level}} — {{xp}} XP",
+    "recent_activity": "Recent Activity"
   },
   "auth": {
-    "welcome_back": "Welcome Back",
+    "welcome_back": "Welcome back",
     "create_account": "Create Account",
     "email": "Email",
     "password": "Password",
@@ -182,20 +590,20 @@
     "set_password": "Set your password",
     "verify_email": "Verify your email",
     "choose_password": "Choose a strong password to complete registration.",
-    "start_solving": "Start solving coding challenges today.",
+    "start_solving": "Start building your coding skills today.",
     "we_sent_otp_to": "We sent a 6-digit verification code to {{email}}",
     "resend_code_in": "Resend code in {{time}}",
     "resend_code": "Resend code",
     "change_email": "Change email",
     "otp_verified_banner": "✓ Email verified successfully — set your password below",
-    "forgot_password_title": "Forgot password",
-    "send_reset_link": "Send reset link",
-    "forgot_password_desc": "Enter your registered email and we'll send you a secure reset link.",
+    "forgot_password_title": "Forgot your password?",
+    "send_reset_link": "Send Reset Link",
+    "forgot_password_desc": "Enter your email address and we'll send you a password reset link.",
     "check_email_title": "Check your email",
-    "check_email_text": "We've sent a password reset link to {{email}}. Open the link to set a new password. If you don't see it, check spam.",
+    "check_email_text": "We've sent a password reset link to {{email}}.",
     "send_to_another": "Send to another email",
     "back_to_login": "← Back to login",
-    "sign_in_subtitle": "Sign in to continue your coding journey",
+    "sign_in_subtitle": "Sign in to continue your coding journey.",
     "or": "or",
     "hide_password": "Hide password",
     "show_password": "Show password",
@@ -210,10 +618,85 @@
     "lowercase_letter": "Lowercase letter",
     "has_number": "Number",
     "special_character": "Special character",
-    "auth_eyebrow": "AI-powered coding platform",
+    "auth_eyebrow": "Interview prep, reimagined",
+    "split_badge_in": "Welcome back",
+    "split_heading_in": "Keep building. Keep improving.",
+    "split_desc_in": "Continue practicing, track your progress, and prepare for your next coding challenge.",
+    "split_benefit_1": "Continue your coding practice",
+    "split_benefit_2": "Track your progress",
+    "split_benefit_3": "Prepare for assessments",
+    "code_file": "hello.py",
+    "code_running": "Running…",
+    "code_accepted": "Accepted",
+    "code_xp": "+50 XP",
+    "code_xp_low": "+10 XP",
+    "split_solved": "Problem solved",
+    "split_streak": "Your streak continues",
+    "split_badge_up": "Join CodeArena",
+    "split_heading_up": "Start your coding journey.",
+    "split_desc_up": "Practice real coding problems, build your skills, and prepare for your next opportunity.",
+    "split_reg_benefit_1": "Practice real coding problems",
+    "split_reg_benefit_2": "Track your progress",
+    "split_reg_benefit_3": "Earn certificates",
+    "split_badge_fp": "Account recovery",
+    "split_heading_fp": "Get back to coding.",
+    "split_desc_fp": "Enter your registered email and we'll help you reset your password securely.",
+    "split_fp_benefit_1": "Secure account recovery",
+    "split_fp_benefit_2": "Quick email verification",
+    "split_fp_benefit_3": "Get back to practicing",
+    "split_sent": "Reset link sent",
     "auth_hero_title": "Master Coding Interviews with",
     "auth_hero_title_accent": "AI",
-    "auth_hero_subtitle": "Practice problems, run secure assessments, and get instant AI reviews — built for interviews, campuses, and hiring teams."
+    "auth_hero_line_1": "Code.",
+    "auth_hero_line_2": "Compete.",
+    "auth_hero_line_3": "Get Hired.",
+    "auth_hero_subtitle": "Master programming through real-world coding challenges, AI assistance, assessments, certifications, and skill paths.",
+    "auth_register_title": "Create your account",
+    "auth_chip_ai": "AI Assistant",
+    "auth_chip_paths": "Skill Paths",
+    "auth_chip_certs": "Certificates",
+    "auth_chip_assessments": "Assessments",
+    "auth_chip_compiler": "Compiler",
+    "auth_chip_leaderboards": "Leaderboards",
+    "auth_chip_placement": "Placement Ready",
+    "auth_stats": [
+      { "value": 150, "suffix": "+", "label": "Problems" },
+      { "value": 500, "suffix": "+", "label": "Assessments" },
+      { "value": 10, "suffix": "+", "label": "Languages" },
+      { "value": 1000, "suffix": "+", "label": "Developers" },
+      { "value": 95, "suffix": "%", "label": "Success Rate" }
+    ],
+    "google_cancelled": "Google sign-in was cancelled",
+    "account_ready_welcome": "Account ready — welcome!",
+    "google_sign_in_failed": "Google sign-in failed",
+    "google_not_configured": "Google sign-in is not configured. Set a real <1>VITE_GOOGLE_CLIENT_ID</1> in <2>frontend/.env</2> and <3>app.google.client-id</3> on the backend (same Client ID).",
+    "loading_google": "Loading Google…",
+    "google_signing_in": "Signing you in…",
+    "editor_tab_solution": "Solution.java",
+    "editor_tab_testcases": "TestCases.java",
+    "editor_tab_readme": "README.md",
+    "editor_accepted": "Accepted",
+    "editor_runtime": "35 ms",
+    "editor_memory": "14.2 MB",
+    "editor_tests": "42/42 tests",
+    "editor_session_time": "⏱ 42:17",
+    "metric_ai_review": "AI Review",
+    "metric_online": "Online",
+    "metric_practice_problems": "Practice Problems",
+    "metric_assessments": "Assessments",
+    "metric_live": "Live",
+    "metric_runtime": "Runtime",
+    "metric_memory": "Memory",
+    "metric_success_rate": "Success Rate",
+    "feature_practice": "Practice",
+    "path_dsa_foundations": "DSA Foundations",
+    "path_system_design": "System Design",
+    "path_interview_prep": "Interview Prep",
+    "contributions": "Contributions",
+    "this_month": "850+ this month",
+    "certificate_of_completion": "Certificate of Completion",
+    "cert_verified": "Verified",
+    "skill_path": "Skill Path"
   },
   "problems": {
     "title": "Problems",
@@ -419,7 +902,27 @@
     "sort": "Sort",
     "page_of": "Page {{current}} of {{total}}",
     "items_per_page": "{{count}} per page",
-    "showing": "Showing {{start}}–{{end}} of {{total}}"
+    "showing": "Showing {{start}}–{{end}} of {{total}}",
+    "notifications": "Notifications",
+    "no_notifications": "No notifications yet.",
+    "mark_all_read": "Mark all as read",
+    "open_ticket": "Open Ticket",
+    "open": "Open",
+    "mark_complete": "Complete",
+    "snooze": "Snooze",
+    "snooze_tomorrow": "Tomorrow",
+    "hour": "h",
+    "dismiss": "Dismiss",
+    "go_to_dashboard": "Go to Dashboard",
+    "notif_empty_title": "You're all caught up!",
+    "notif_empty_desc": "New activity will show up here.",
+    "user": "User",
+    "action": "Action",
+    "all_categories": "All Categories",
+    "all_statuses": "All Statuses",
+    "current": "Current",
+    "no_file": "No file uploaded yet",
+    "min": "min"
   },
   "messages": {
     "problem_solved": "Problem Solved Successfully!",
@@ -941,5 +1444,24 @@
     "empty": "No certifications found",
     "empty_desc": "Create your first certification or adjust filters.",
     "new": "+ New Certification"
-  }
+  },
+  "settings": {
+    "title": "Language Settings",
+    "subtitle": "Choose the language you want to use across CodeArena.",
+    "current": "Current language",
+    "search": "Search languages...",
+    "recently_used": "Recently Used",
+    "suggested": "Suggested",
+    "all": "All Languages",
+    "apply": "Apply Language",
+    "preview": "Live Preview",
+    "will_change_to": "Changing to",
+    "clear_search": "Clear search",
+    "empty": "No languages match your search.",
+    "region_india": "India",
+    "region_europe": "Europe",
+    "region_east_asia": "East Asia"
+  },
+  "current": "Current",
+  "no_file": "No file uploaded yet"
 }

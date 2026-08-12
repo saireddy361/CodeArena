@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import html2canvas from "html2canvas";
 import { jsPDF } from "jspdf";
-import { certifications } from "../api/certificationApi";
 import api from "../api/axios";
 
 const assetUrl = (url) => {
@@ -11,6 +11,7 @@ const assetUrl = (url) => {
 };
 
 export default function CertificateModal({ cert, onClose }) {
+  const { t } = useTranslation();
   const certRef = useRef(null);
   const [assets, setAssets] = useState({});
 
@@ -48,7 +49,7 @@ export default function CertificateModal({ cert, onClose }) {
   };
 
   const handleShare = async () => {
-    const text = `I earned "${cert.name}" on CodeArena! Verify: ${certUrl}`;
+    const text = t("comp.cert_share_text", { name: cert.name, url: certUrl });
     if (navigator.share) {
       try {
         await navigator.share({ title: cert.name, text, url: certUrl });
@@ -61,7 +62,7 @@ export default function CertificateModal({ cert, onClose }) {
   return (
     <div className="pm-overlay" onClick={onClose}>
       <div className="cert-preview cert-preview-wide" onClick={(e) => e.stopPropagation()}>
-        <button className="cert-preview-close" onClick={onClose} aria-label="Close">×</button>
+        <button className="cert-preview-close" onClick={onClose} aria-label={t("comp.cert_close")}>×</button>
 
         <div className="certificate-document" ref={certRef}>
           <div className="cert-border-outer" />
@@ -82,22 +83,22 @@ export default function CertificateModal({ cert, onClose }) {
             </div>
 
             <div className="cert-issuer">CodeArena</div>
-            <h2 className="cert-title">Certificate of Achievement</h2>
+            <h2 className="cert-title">{t("comp.cert_achievement")}</h2>
             <div className="cert-divider" />
 
-            <p className="cert-awarded-label">Awarded To</p>
-            <div className="cert-recipient">{cert.userName || "User"}</div>
+            <p className="cert-awarded-label">{t("comp.cert_awarded_to")}</p>
+            <div className="cert-recipient">{cert.userName || t("comp.cert_user_fallback")}</div>
 
             <p className="cert-description">
-              {cert.description || "For successfully completing the requirements"}
+              {cert.description || t("comp.cert_desc_fallback")}
             </p>
 
             <p className="cert-extra-info">
-              {cert.certificateType?.includes("MILESTONE") ? "Milestone Achievement" :
-               cert.certificateType?.includes("LANGUAGE") ? "Language Proficiency" :
-               cert.certificateType?.includes("SKILL") ? "Skill Certification" :
-               "Certification"} ·{" "}
-              {cert.certificateType?.includes("LANGUAGE") ? "Bronze Level" : "Standard"}
+              {cert.certificateType?.includes("MILESTONE") ? t("comp.cert_type_milestone") :
+               cert.certificateType?.includes("LANGUAGE") ? t("comp.cert_type_language") :
+               cert.certificateType?.includes("SKILL") ? t("comp.cert_type_skill") :
+               t("comp.cert_type_certification")} ·{" "}
+              {cert.certificateType?.includes("LANGUAGE") ? t("comp.cert_level_bronze") : t("comp.cert_level_standard")}
             </p>
 
             <div className="cert-badge-name">{cert.name}</div>
@@ -105,13 +106,13 @@ export default function CertificateModal({ cert, onClose }) {
             <div className="cert-signature-row">
               <div className="cert-signature">
                 {assets.SIGNATURE ? (
-                  <img src={assetUrl(assets.SIGNATURE)} alt="Signature" style={{ height: 32, marginBottom: 4, objectFit: "contain" }} />
+                  <img src={assetUrl(assets.SIGNATURE)} alt={t("comp.cert_signature_alt")} style={{ height: 52, maxWidth: 180, marginBottom: 4, objectFit: "contain" }} />
                 ) : (
                   <div className="cert-signature-line" />
                 )}
                 <div className="cert-signature-label">
                   <div className="cert-signature-authority">CodeArena Certification Authority</div>
-                  Authorized Signature
+                  {t("comp.cert_authorized_signature")}
                 </div>
               </div>
               <div className="cert-seal">
@@ -132,11 +133,11 @@ export default function CertificateModal({ cert, onClose }) {
 
             <div className="cert-detail-row">
               <div className="cert-detail">
-                <span className="cert-detail-label">Issue Date</span>
+                <span className="cert-detail-label">{t("comp.cert_issue_date")}</span>
                 <span className="cert-detail-value">{issueDate}</span>
               </div>
               <div className="cert-detail">
-                <span className="cert-detail-label">Certificate No.</span>
+                <span className="cert-detail-label">{t("comp.cert_certificate_no")}</span>
                 <span className="cert-detail-value cert-id">
                   {cert.certificateId ? cert.certificateId : "—"}
                 </span>
@@ -161,7 +162,7 @@ export default function CertificateModal({ cert, onClose }) {
                   <rect x="2.5" y="20.5" width="2" height="2" rx="0.5" fill="currentColor"/>
                 </svg>
               </div>
-              <div className="cert-qr-label">Scan to Verify</div>
+              <div className="cert-qr-label">{t("comp.cert_scan_to_verify")}</div>
               <div className="cert-url">{certUrl.replace("https://", "").replace("http://", "")}</div>
             </div>
           </div>
@@ -169,18 +170,18 @@ export default function CertificateModal({ cert, onClose }) {
 
         <div className="cert-actions-bar">
           <button className="btn btn-primary" onClick={handleDownload}>
-            ⬇ Download
+            ⬇ {t("comp.cert_download")}
           </button>
           <button className="btn btn-outline-secondary" onClick={handleShare}>
-            🔗 Share
+            🔗 {t("comp.cert_share")}
           </button>
           <button className="btn btn-outline-secondary" onClick={() => window.open(`/verify/${cert.certificateId}`, "_blank")}>
-            ✔ Verify
+            ✔ {t("comp.cert_verify")}
           </button>
         </div>
 
         <div className="cert-footer-text">
-          Awarded by <strong>CodeArena</strong>
+          {t("comp.cert_awarded_by")} <strong>CodeArena</strong>
         </div>
       </div>
     </div>

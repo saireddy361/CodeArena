@@ -1,9 +1,9 @@
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
+import { motion } from "framer-motion";
 import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
-import Logo from "../components/Logo";
 import api from "../api/axios";
 import "../components/DashboardCard.css";
 
@@ -23,10 +23,105 @@ const getStatusBadgeClass = (status) => {
   }
 };
 
+const HEATMAP_COLORS = [
+  "var(--surface-2)",
+  "var(--color-accent-tint)",
+  "rgba(34,197,94,0.35)",
+  "rgba(34,197,94,0.55)",
+  "var(--color-accent)",
+];
+
+function getHeatColor(count) {
+  if (!count || count <= 0) return HEATMAP_COLORS[0];
+  if (count <= 2) return HEATMAP_COLORS[1];
+  if (count <= 5) return HEATMAP_COLORS[2];
+  if (count <= 10) return HEATMAP_COLORS[3];
+  return HEATMAP_COLORS[4];
+}
+
+function generateHeatmapData(activityTimeline) {
+  const map = {};
+  (activityTimeline || []).forEach((a) => {
+    if (a.date) map[a.date] = a.count;
+  });
+
+  const today = new Date();
+  today.setHours(12, 0, 0, 0);
+
+  const end = new Date(today);
+  const start = new Date(today);
+  start.setDate(start.getDate() - 364);
+  start.setDate(start.getDate() - start.getDay());
+
+  const days = [];
+  const cursor = new Date(start);
+  while (cursor <= end) {
+    const key = cursor.toISOString().slice(0, 10);
+    days.push({
+      date: key,
+      count: map[key] || 0,
+      day: cursor.getDay(),
+    });
+    cursor.setDate(cursor.getDate() + 1);
+  }
+  return days;
+}
+
+function Heatmap({ data }) {
+  return (
+    <>
+      <div className="profile-heatmap-scroll">
+        <div
+          className="profile-heatmap"
+          style={{ gridTemplateColumns: `repeat(${Math.ceil(data.length / 7)}, 14px)` }}
+        >
+          {data.map((d) => (
+            <div
+              key={d.date}
+              className="profile-heatmap-cell"
+              style={{ background: getHeatColor(d.count) }}
+              title={`${d.date}: ${d.count} submission${d.count !== 1 ? "s" : ""}`}
+            />
+          ))}
+        </div>
+      </div>
+      <div className="profile-heatmap-legend">
+        <span>Less</span>
+        {HEATMAP_COLORS.map((c, i) => (
+          <div key={i} className="profile-heatmap-legend-cell" style={{ background: c }} />
+        ))}
+        <span>More</span>
+      </div>
+    </>
+  );
+}
+
+function scheduleColor(kind) {
+  switch (kind) {
+    case "REMINDER": return "var(--color-error)";
+    case "ASSESSMENT": return "var(--color-primary-soft)";
+    case "CERTIFICATE": return "#D97706";
+    case "CONTEST": return "#F97316";
+    case "TASK": return "var(--color-primary)";
+    default: return "var(--color-secondary)";
+  }
+}
+
+function scheduleWhen(at) {
+  if (!at) return "";
+  const d = new Date(at);
+  const today = new Date();
+  const sameDay = d.toDateString() === today.toDateString();
+  const time = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  if (sameDay) return time;
+  return d.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" }) + " · " + time;
+}
+
 export default function Dashboard() {
   const { t } = useTranslation();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [schedule, setSchedule] = useState([]);
   const name =
     localStorage.getItem("fullName") ||
     localStorage.getItem("name") ||
@@ -44,6 +139,13 @@ export default function Dashboard() {
       console.log(error);
     } finally {
       setLoading(false);
+    }
+    // Today's Schedule widget — calendar reminders, tasks, assessments.
+    try {
+      const res = await api.get("/calendar/upcoming", { params: { limit: 8 } });
+      setSchedule(res.data?.data || []);
+    } catch {
+      /* calendar module unavailable — widget stays empty */
     }
   };
 
@@ -109,19 +211,25 @@ export default function Dashboard() {
             <>
               <section aria-labelledby="stats-heading" className="stat-section">
                 <h2 id="stats-heading" className="visually-hidden">{t("dashboard.statistics")}</h2>
-                <div className="stat-grid" role="list">
-                  {cards.map((card) => (
-                    <Link
+                <motion.div className="stat-grid" role="list">
+                  {cards.map((card, i) => (
+                    <motion.div
                       key={card.title}
-                      to={card.to}
-                      className={`card card-interactive card-accent-${card.accent}`}
                       role="listitem"
+                      initial={{ opacity: 0, y: 16 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1], delay: i * 0.05 }}
                     >
-                      <h6 className="stat-title">{card.title}</h6>
-                      <h1 className="stat-value">{card.value}</h1>
-                    </Link>
+                      <Link
+                        to={card.to}
+                        className={`card card-interactive card-accent-${card.accent}`}
+                      >
+                        <h6 className="stat-title">{card.title}</h6>
+                        <h1 className="stat-value">{card.value}</h1>
+                      </Link>
+                    </motion.div>
                   ))}
-                </div>
+                </motion.div>
               </section>
 
               {(data?.xpToNextLevel != null || data?.level != null) && (
@@ -180,6 +288,15 @@ export default function Dashboard() {
                 </div>
               </section>
 
+              <section className="section-card mt-6" aria-labelledby="heatmap-heading">
+                <header className="section-head">
+                  <h3 id="heatmap-heading" className="section-title">{t("dashboard.recent_activity")}</h3>
+                </header>
+                <div className="section-body">
+                  <Heatmap data={generateHeatmapData(data?.activityTimeline)} />
+                </div>
+              </section>
+
               {data?.badges?.length > 0 && (
                 <section className="section-card mt-6" aria-labelledby="badges-heading">
                   <header className="section-head">
@@ -201,6 +318,31 @@ export default function Dashboard() {
                   </div>
                 </section>
               )}
+
+              <section className="section-card mt-6" aria-labelledby="schedule-heading">
+                <header className="section-head">
+                  <h3 id="schedule-heading" className="section-title">{t("calendar:today_schedule")}</h3>
+                  <Link to="/calendar" className="btn btn-outline-secondary btn-sm">
+                    {t("calendar:view_calendar")}
+                  </Link>
+                </header>
+                <div className="section-body">
+                  {schedule.length === 0 ? (
+                    <p className="activity-empty">{t("calendar:today_schedule_empty")}</p>
+                  ) : (
+                    <div className="dashboard-schedule">
+                      {schedule.map((s, i) => (
+                        <Link key={`${s.kind}-${s.refId || i}-${i}`} to="/calendar" className="dash-schedule-item">
+                          <i style={{ background: scheduleColor(s.kind) }} />
+                          <span className="dash-schedule-title">{s.title}</span>
+                          <span className="dash-schedule-kind">{s.kind.toLowerCase()}</span>
+                          <span className="dash-schedule-when">{scheduleWhen(s.at)}</span>
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </section>
 
               <section className="dashboard-grid" aria-labelledby="activity-heading">
                 <h2 id="activity-heading" className="visually-hidden">{t("dashboard.activity_overview")}</h2>

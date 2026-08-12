@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import Editor from "@monaco-editor/react";
 import api from "../../api/axios";
@@ -45,6 +46,7 @@ function formatTime(sec) {
 
 export default function AssessmentArena() {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const [detail, setDetail] = useState(null);
   const [activePid, setActivePid] = useState(null);
   const [language, setLanguage] = useState("Python");
@@ -114,7 +116,7 @@ export default function AssessmentArena() {
 
   useEffect(() => {
     load().catch((e) => {
-      notify.error(e.response?.data?.message || "Session invalid");
+      notify.error(e.response?.data?.message || t("assessments:session_invalid"));
       setAssessmentSession(null);
       navigate("/assessments/join", { replace: true });
     });
@@ -135,11 +137,11 @@ export default function AssessmentArena() {
     if (remaining === 0 && !endedRef.current) {
       endedRef.current = true;
       guestAssessments.finish().finally(() => {
-        notify.success("Time is up — assessment submitted");
+        notify.success(t("assessments:arena_time_up"));
         navigate("/assessments/results", { replace: true });
       });
     }
-  }, [remaining, navigate]);
+  }, [remaining, navigate, t]);
 
   useEffect(() => {
     const on = () => setOnline(true);
@@ -162,6 +164,12 @@ export default function AssessmentArena() {
       document.documentElement.requestFullscreen?.().catch(() => {});
     }
 
+    const restoreFullscreen = () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.().catch(() => {});
+      }
+    };
+
     const report = async (type, details) => {
       if (endedRef.current) return;
       try {
@@ -174,13 +182,14 @@ export default function AssessmentArena() {
         if (d?.autoSubmitted) {
           endedRef.current = true;
           setWarn(null);
-          notify.error("Disqualified — Anti-Cheat Violation (auto-submit)");
+          notify.error(t("assessments:arena_disqualified_autosubmit"));
           navigate("/assessments/results", { replace: true });
         } else {
           setWarn(
             d?.message ||
-              "Warning: You left the assessment. One more violation will submit your assessment automatically."
+              t("assessments:arena_warn_left")
           );
+          restoreFullscreen();
         }
       } catch {
         /* ignore */
@@ -234,12 +243,15 @@ export default function AssessmentArena() {
       document.removeEventListener("contextmenu", onContext);
       document.removeEventListener("keydown", onKey);
     };
-  }, [detail, navigate]);
+  }, [detail, navigate, t]);
 
   const problem = useMemo(
     () => (detail?.problems || []).find((p) => p.problemId === activePid),
     [detail, activePid]
   );
+
+  const diffLabel = (d) =>
+    ({ EASY: t("problems.easy"), MEDIUM: t("problems.medium"), HARD: t("problems.hard") }[d] || d);
 
   const code =
     codes[activePid]?.[language] ?? DEFAULTS[language] ?? "";
@@ -259,7 +271,7 @@ export default function AssessmentArena() {
     if (!problem) return;
     try {
       setRunning(true);
-      setOutput("Running sample…");
+      setOutput(t("assessments:arena_running_sample"));
       const lang = language === "Java 17" ? "Java" : language;
       const res = await api.post("/code/run", {
         language: lang,
@@ -269,9 +281,11 @@ export default function AssessmentArena() {
       const d = res.data || {};
       const err = (d.error || "").trim();
       const out = (d.output || "").trim();
-      setOutput(err ? err + (out ? `\n${out}` : "") : out || "(no output)");
+      setOutput(
+        err ? err + (out ? `\n${out}` : "") : out || t("assessments:arena_no_output")
+      );
     } catch (e) {
-      setOutput(e.response?.data?.message || "Run failed");
+      setOutput(e.response?.data?.message || t("assessments:arena_run_failed"));
     } finally {
       setRunning(false);
     }
@@ -289,17 +303,23 @@ export default function AssessmentArena() {
       });
       const d = res.data?.data;
       setOutput(
-        `${d?.status}\nPassed ${d?.passed}/${d?.total}\nPass %: ${
-          d?.passPercent ?? "—"
-        }\n${d?.message || ""}${
-          d?.pointsAwarded ? `\n+${d.pointsAwarded} points` : ""
-        }\nTotal score: ${d?.totalScore ?? "—"}`
+        t("assessments:arena_submit_result", {
+          status: d?.status ?? "",
+          passed: d?.passed,
+          total: d?.total,
+          passPercent: d?.passPercent ?? "—",
+          message: d?.message || "",
+          pointsLine: d?.pointsAwarded
+            ? t("assessments:arena_points_line", { points: d.pointsAwarded })
+            : "",
+          totalScore: d?.totalScore ?? "—",
+        })
       );
-      if (d?.status === "ACCEPTED") notify.success("Accepted!");
-      else notify.error(d?.status || "Not accepted");
+      if (d?.status === "ACCEPTED") notify.success(t("assessments:arena_accepted"));
+      else notify.error(d?.status || t("assessments:arena_not_accepted"));
       load();
     } catch (e) {
-      notify.error(e.response?.data?.message || "Submit failed");
+      notify.error(e.response?.data?.message || t("assessments:arena_submit_failed"));
     } finally {
       setSubmitting(false);
     }
@@ -310,7 +330,7 @@ export default function AssessmentArena() {
       await guestAssessments.finish();
       navigate("/assessments/results", { replace: true });
     } catch (e) {
-      notify.error(e.response?.data?.message || "Submit failed");
+      notify.error(e.response?.data?.message || t("assessments:arena_submit_failed"));
     } finally {
       setShowFinishModal(false);
     }
@@ -320,7 +340,7 @@ export default function AssessmentArena() {
     return (
       <div className="asmt-arena">
         <div className="asmt-arena-top">
-          <h1>Loading assessment…</h1>
+          <h1>{t("assessment_page.loading_arena")}</h1>
         </div>
       </div>
     );
@@ -337,16 +357,19 @@ export default function AssessmentArena() {
         <div style={{ minWidth: 0 }}>
           <h1>{detail.info.name}</h1>
           <span className="text-muted" style={{ fontSize: 12, fontWeight: 600 }}>
-            {me?.fullName} · Score {me?.score ?? 0} · Solved {me?.solvedCount ?? 0}{" "}
-            · Remaining Q {remainingQ}
+            {me?.fullName} · {t("assessments:arena_score", { score: me?.score ?? 0 })} ·{" "}
+            {t("assessments:arena_solved", { count: me?.solvedCount ?? 0 })} ·{" "}
+            {t("assessments:arena_remaining_q", { count: remainingQ })}
           </span>
         </div>
         <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
           <span className={`asmt-net ${online ? "" : "offline"}`}>
-            {online ? "● Online" : "● Offline"}
+            {online ? t("assessments:online_status") : t("assessments:offline_status")}
           </span>
           <span className="asmt-violation-badge">
-            Violations {violationCount || me?.violationCount || 0} / 2
+            {t("assessments:violations_count", {
+              count: violationCount || me?.violationCount || 0,
+            })}
           </span>
           <div
             className={`asmt-timer ${
@@ -360,7 +383,7 @@ export default function AssessmentArena() {
             className="btn btn-outline-secondary btn-sm"
             onClick={() => setShowFinishModal(true)}
           >
-            Finish
+            {t("assessments:finish")}
           </button>
         </div>
       </div>
@@ -378,7 +401,7 @@ export default function AssessmentArena() {
                 {i + 1}. {p.title}
               </strong>
               <span>
-                {p.points} pts · {p.difficulty}
+                {p.points} pts · {diffLabel(p.difficulty)}
                 {p.solved ? " · ✓" : ""}
               </span>
             </button>
@@ -392,33 +415,33 @@ export default function AssessmentArena() {
               <MarkdownContent content={problem.description || ""} />
               {problem.inputFormat && (
                 <>
-                  <h3>Input</h3>
+                  <h3>{t("assessment_page.input")}</h3>
                   <MarkdownContent content={problem.inputFormat} />
                 </>
               )}
               {problem.outputFormat && (
                 <>
-                  <h3>Output</h3>
+                  <h3>{t("assessment_page.output")}</h3>
                   <MarkdownContent content={problem.outputFormat} />
                 </>
               )}
               {problem.constraints && (
                 <>
-                  <h3>Constraints</h3>
+                  <h3>{t("assessment_page.constraints")}</h3>
                   <MarkdownContent content={problem.constraints} />
                 </>
               )}
               {problem.sampleInput != null && (
                 <>
-                  <h3>Sample input</h3>
+                  <h3>{t("assessment_page.sample_input")}</h3>
                   <pre>{problem.sampleInput}</pre>
-                  <h3>Sample output</h3>
+                  <h3>{t("assessment_page.sample_output")}</h3>
                   <pre>{problem.sampleOutput}</pre>
                 </>
               )}
             </>
           ) : (
-            <p className="text-muted">Select a problem</p>
+            <p className="text-muted">{t("assessment_page.select_problem")}</p>
           )}
         </section>
 
@@ -442,7 +465,7 @@ export default function AssessmentArena() {
               onClick={run}
               disabled={running || submitting}
             >
-              {running ? "Running…" : "Run"}
+              {running ? t("sandbox.running") : t("problems.run")}
             </button>
             <button
               type="button"
@@ -450,7 +473,7 @@ export default function AssessmentArena() {
               onClick={submit}
               disabled={running || submitting}
             >
-              {submitting ? "Submitting…" : "Submit"}
+              {submitting ? t("assessments:submitting") : t("problems.submit")}
             </button>
             <button
               type="button"
@@ -459,7 +482,7 @@ export default function AssessmentArena() {
                 document.documentElement.requestFullscreen?.().catch(() => {})
               }
             >
-              Fullscreen
+              {t("assessments:fullscreen")}
             </button>
           </div>
           <div className="asmt-editor-main">
@@ -492,9 +515,9 @@ export default function AssessmentArena() {
                 flexShrink: 0,
               }}
             >
-              Console / Output
+              {t("assessments:console_output")}
             </div>
-            <pre>{output || "Run or submit to see results."}</pre>
+            <pre>{output || t("assessments:console_empty")}</pre>
           </div>
         </section>
       </div>
@@ -502,19 +525,24 @@ export default function AssessmentArena() {
       {warn && (
         <div className="asmt-warn-modal" role="alertdialog">
           <div className="box">
-            <h3>Warning</h3>
+            <h3>{t("assessment_page.warning")}</h3>
             <p>{warn}</p>
             <p>
               <strong>
-                Violation count: {violationCount} / 2
+                {t("assessments:violation_count", {
+                  count: violationCount,
+                })}
               </strong>
             </p>
             <button
               type="button"
-              className="btn btn-primary"
-              onClick={() => setWarn(null)}
+              className="btn btn-primary btn-sm"
+              onClick={() => {
+                setWarn(null);
+                restoreFullscreen();
+              }}
             >
-              I understand
+              {t("assessments:i_understand")}
             </button>
           </div>
         </div>
@@ -522,9 +550,9 @@ export default function AssessmentArena() {
 
       <ConfirmModal
       show={showFinishModal}
-      title="Submit assessment"
-      message="Submit your assessment and leave? This cannot be undone."
-      confirmLabel="Submit & leave"
+      title={t("assessments:finish_modal_title")}
+      message={t("assessments:finish_modal_message")}
+      confirmLabel={t("assessments:finish_modal_confirm")}
       confirmVariant="primary"
       onConfirm={finishAssessment}
       onCancel={() => setShowFinishModal(false)}

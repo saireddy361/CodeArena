@@ -7,6 +7,22 @@
   width: 100%;
 }
 
+.asmt-page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+}
+
+.asmt-page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
 /* ===== Hero ===== */
 
 .asmt-hero {
@@ -261,31 +277,31 @@
 }
 
 .asmt-badge-type {
-  background: rgba(139, 92, 246, 0.1);
-  color: #7c3aed;
+  background: var(--primary-tint);
+  color: var(--primary);
 }
 
 /* Status badges */
-.status-SCHEDULED { background: rgba(6, 182, 212, 0.12) !important; color: #06B6D4 !important; }
-.status-RUNNING { background: rgba(79, 70, 229, 0.12) !important; color: #4F46E5 !important; }
-.status-COMPLETED { background: rgba(34, 197, 94, 0.12) !important; color: #22C55E !important; }
-.status-CANCELLED { background: rgba(239, 68, 68, 0.12) !important; color: #EF4444 !important; }
-.status-DRAFT { background: rgba(148, 163, 184, 0.12) !important; color: #94A3B8 !important; }
-.status-INVITED { background: rgba(139, 92, 246, 0.12) !important; color: #8B5CF6 !important; }
-.status-REGISTERED { background: rgba(6, 182, 212, 0.12) !important; color: #06B6D4 !important; }
-.status-WAITING { background: rgba(245, 158, 11, 0.12) !important; color: #F59E0B !important; }
-.status-IN_PROGRESS { background: rgba(79, 70, 229, 0.12) !important; color: #4F46E5 !important; }
-.status-SUBMITTED { background: rgba(34, 197, 94, 0.12) !important; color: #22C55E !important; }
-.status-DISQUALIFIED { background: rgba(239, 68, 68, 0.12) !important; color: #EF4444 !important; }
-.status-SHORTLISTED { background: rgba(34, 197, 94, 0.12) !important; color: #22C55E !important; }
+.status-SCHEDULED { background: var(--info-tint) !important; color: var(--info) !important; }
+.status-RUNNING { background: var(--primary-tint) !important; color: var(--primary) !important; }
+.status-COMPLETED { background: var(--success-tint) !important; color: var(--success) !important; }
+.status-CANCELLED { background: var(--danger-tint) !important; color: var(--danger) !important; }
+.status-DRAFT { background: var(--surface-2) !important; color: var(--text-muted) !important; }
+.status-INVITED { background: var(--primary-tint) !important; color: var(--primary) !important; }
+.status-REGISTERED { background: var(--info-tint) !important; color: var(--info) !important; }
+.status-WAITING { background: var(--warning-tint) !important; color: var(--warning) !important; }
+.status-IN_PROGRESS { background: var(--primary-tint) !important; color: var(--primary) !important; }
+.status-SUBMITTED { background: var(--success-tint) !important; color: var(--success) !important; }
+.status-DISQUALIFIED { background: var(--danger-tint) !important; color: var(--danger) !important; }
+.status-SHORTLISTED { background: var(--success-tint) !important; color: var(--success) !important; }
 
 /* Access type badges */
-.asmt-badge-campus { background: rgba(6, 182, 212, 0.12) !important; color: #06B6D4 !important; border-color: transparent !important; }
-.asmt-badge-invite { background: rgba(139, 92, 246, 0.12) !important; color: #8B5CF6 !important; border-color: transparent !important; }
+.asmt-badge-campus { background: var(--info-tint) !important; color: var(--info) !important; border-color: transparent !important; }
+.asmt-badge-invite { background: var(--primary-tint) !important; color: var(--primary) !important; border-color: transparent !important; }
 
 /* Enrollment type badges */
-.asmt-enroll-campus { background: rgba(6, 182, 212, 0.12) !important; color: #06B6D4 !important; }
-.asmt-enroll-invite { background: rgba(139, 92, 246, 0.12) !important; color: #8B5CF6 !important; }
+.asmt-enroll-campus { background: var(--info-tint) !important; color: var(--info) !important; }
+.asmt-enroll-invite { background: var(--primary-tint) !important; color: var(--primary) !important; }
 
 /* ===== Empty State ===== */
 
@@ -1293,7 +1309,7 @@
   min-height: 200px;
   position: relative;
   overflow: hidden;
-  background: #1e1e1e;
+  background: var(--editor-bg);
 }
 
 .asmt-editor-main > div,
@@ -1375,16 +1391,26 @@
 .asmt-warn-modal .box {
   background: var(--surface);
   border-radius: var(--radius-lg);
-  padding: var(--space-7) var(--space-6);
-  max-width: 420px;
+  padding: var(--space-5) var(--space-5);
+  max-width: min(92vw, 360px);
+  width: 100%;
   text-align: center;
   border: 1px solid var(--border);
   box-shadow: var(--shadow-xl);
 }
 
 .asmt-warn-modal h3 {
-  margin: 0 0 var(--space-3);
+  margin: 0 0 var(--space-2);
   color: var(--color-error);
+  font-size: var(--text-lg);
+  line-height: 1.2;
+}
+
+.asmt-warn-modal p {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  word-break: break-word;
 }
 
 /* ========== AssessmentProblemManager (asmt-mp-*) ========== */
@@ -1864,8 +1890,8 @@
   border-radius: var(--radius-full);
   font-size: var(--text-xs);
   font-weight: var(--weight-bold);
-  background: rgba(139, 92, 246, 0.12);
-  color: #7c3aed;
+  background: var(--primary-tint);
+  color: var(--primary);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -1895,7 +1921,7 @@
 .asmt-mp-summary {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-3);
+  gap: var(--space-5);
   margin-bottom: var(--space-5);
 }
 
@@ -2527,4 +2553,34 @@
   .asmt-review-grid {
     grid-template-columns: 1fr;
   }
+}
+
+/* Assessment creator verification (V3) */
+.asmt-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--border-default);
+  border-left: 4px solid var(--color-primary);
+  border-radius: var(--radius-md);
+  background: var(--color-primary-soft);
+  margin-bottom: var(--space-5);
+  color: #fff;
+  font-size: 0.92rem;
+}
+
+.asmt-banner-icon {
+  font-size: 1.3rem;
+  line-height: 1;
+}
+
+.asmt-review-note {
+  margin-bottom: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-error);
+  border-radius: var(--radius-sm);
+  background: var(--color-error-tint);
+  color: var(--text-primary);
+  font-size: 0.85rem;
 }

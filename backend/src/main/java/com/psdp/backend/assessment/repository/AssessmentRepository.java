@@ -20,4 +20,8 @@ public interface AssessmentRepository extends JpaRepository<Assessment, Long> {
     List<Assessment> findAllByOrderByCreatedAtDesc();
 
     boolean existsByPublicCodeIgnoreCase(String publicCode);
+
+    long countByCreatorId(Long creatorId);
+
+    List<Assessment> findByStatusOrderByCreatedAtDesc(AssessmentStatus status);
 }

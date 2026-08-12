@@ -61,10 +61,10 @@
 }
 
 .contest-chip.status-DRAFT { color: var(--muted); }
-.contest-chip.status-SCHEDULED { color: var(--info, #0891b2); border-color: transparent; background: rgba(8, 145, 178, 0.12); }
-.contest-chip.status-RUNNING { color: var(--success, #16a34a); border-color: transparent; background: var(--success-tint); }
+.contest-chip.status-SCHEDULED { color: var(--info); border-color: transparent; background: var(--info-tint); }
+.contest-chip.status-RUNNING { color: var(--success); border-color: transparent; background: var(--success-tint); }
 .contest-chip.status-COMPLETED { color: var(--primary); border-color: transparent; background: var(--primary-tint); }
-.contest-chip.type-PRIVATE { color: var(--warning, #d97706); background: var(--warning-tint); border-color: transparent; }
+.contest-chip.type-PRIVATE { color: var(--warning); background: var(--warning-tint); border-color: transparent; }
 
 .contest-actions-row {
   display: flex;
@@ -87,7 +87,7 @@
 }
 
 .contest-timer.warn {
-  color: var(--danger, #dc2626);
+  color: var(--danger);
   background: var(--danger-tint);
 }
 
@@ -211,7 +211,7 @@
   min-height: 280px;
   position: relative;
   overflow: hidden;
-  background: #1e1e1e;
+  background: var(--editor-bg);
 }
 
 .contest-editor-pane > div {
@@ -259,7 +259,7 @@
 
 .contest-warn-box h2 {
   margin: 0 0 8px;
-  color: var(--danger, #dc2626);
+  color: var(--danger);
   font-weight: 800;
 }
 

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import Navbar from "../../components/Navbar";
 import Sidebar from "../../components/Sidebar";
@@ -8,6 +9,7 @@ import { notify } from "../../utils/notify";
 import "../../styles/contest.css";
 
 export default function MyRooms() {
+  const { t } = useTranslation();
   const [rooms, setRooms] = useState([]);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -16,17 +18,17 @@ export default function MyRooms() {
     api
       .get("/rooms/mine")
       .then((r) => setRooms(r.data?.data || []))
-      .catch((e) => notify.error(e.response?.data?.message || "Failed"));
-  }, []);
+      .catch((e) => notify.error(e.response?.data?.message || t("contests:my_rooms.load_failed")));
+  }, [t]);
 
   const del = async () => {
     if (!deleteTarget) return;
     try {
       await api.delete(`/rooms/${deleteTarget}`);
       setRooms((rs) => rs.filter((x) => x.id !== deleteTarget));
-      notify.success("Deleted");
+      notify.success(t("contests:my_rooms.deleted"));
     } catch (e) {
-      notify.error(e.response?.data?.message || "Delete failed");
+      notify.error(e.response?.data?.message || t("contests:rooms.delete_failed"));
     } finally {
       setShowDeleteModal(false);
       setDeleteTarget(null);
@@ -39,14 +41,14 @@ export default function MyRooms() {
       <div className="page-shell">
         <Sidebar />
         <div className="page-content user-dashboard">
-          <h1 className="page-title">My Contest Rooms</h1>
-          <p className="page-subtitle">Rooms you created as host.</p>
+          <h1 className="page-title">{t("contests:rooms.title")}</h1>
+          <p className="page-subtitle">{t("contests:my_rooms.subtitle")}</p>
           <div className="contest-actions-row">
             <Link to="/contests/create" className="btn btn-primary">
-              + Create
+              {t("contests:my_rooms.create")}
             </Link>
             <Link to="/contests" className="btn btn-outline-secondary">
-              Browse
+              {t("contests:my_rooms.browse")}
             </Link>
           </div>
           <div className="contest-grid">
@@ -60,7 +62,7 @@ export default function MyRooms() {
                 <p>{r.description || "—"}</p>
                 <div className="contest-actions-row" style={{ marginBottom: 0 }}>
                   <Link to={`/contests/${r.id}`} className="btn btn-primary btn-sm">
-                    Open
+                    {t("contests:my_rooms.open")}
                   </Link>
                   <button
                     type="button"
@@ -70,20 +72,20 @@ export default function MyRooms() {
                       setShowDeleteModal(true);
                     }}
                   >
-                    Delete
+                    {t("contests:rooms.delete")}
                   </button>
                 </div>
               </div>
             ))}
           </div>
-          {rooms.length === 0 && <p className="text-muted">You have not created any rooms yet.</p>}
+          {rooms.length === 0 && <p className="text-muted">{t("contests:my_rooms.empty")}</p>}
         </div>
       </div>
       <ConfirmModal
         show={showDeleteModal}
-        title="Delete room"
-        message="Delete this contest room permanently? This cannot be undone."
-        confirmLabel="Delete"
+        title={t("contests:lobby.delete_room")}
+        message={t("contests:lobby.delete_confirm_msg")}
+        confirmLabel={t("contests:rooms.delete")}
         confirmVariant="danger"
         onConfirm={del}
         onCancel={() => {

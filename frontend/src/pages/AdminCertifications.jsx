@@ -1,4 +1,8 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import {
+  FaPen, FaCopy, FaUsers, FaPaperPlane, FaBan, FaArchive, FaUndo, FaTrash,
+} from "react-icons/fa";
 import api from "../api/axios";
 import Layout from "../components/Layout";
 import DataTable from "../components/DataTable";
@@ -8,16 +12,16 @@ import ConfirmModal from "../components/ConfirmModal";
 import { notify } from "../utils/notify";
 
 const CATEGORIES = [
-  { value: "ALL", label: "All Categories" },
-  { value: "LANGUAGE", label: "Programming Languages" },
-  { value: "WEB_DEV", label: "Web Development" },
-  { value: "DSA", label: "Data Structures & Algorithms" },
-  { value: "CLOUD", label: "Cloud & DevOps" },
-  { value: "DATABASE", label: "Database" },
-  { value: "SOFTWARE_ENG", label: "Software Engineering" },
-  { value: "MILESTONE", label: "Milestones" },
-  { value: "ACHIEVEMENT", label: "Achievements" },
-  { value: "SKILL_PATH", label: "Skill Paths" },
+  { value: "ALL", key: "admin.all_categories" },
+  { value: "LANGUAGE", key: "admin.certifications.cat_languages" },
+  { value: "WEB_DEV", key: "admin.certifications.cat_web_dev" },
+  { value: "DSA", key: "admin.certifications.cat_dsa" },
+  { value: "CLOUD", key: "admin.certifications.cat_cloud" },
+  { value: "DATABASE", key: "admin.certifications.cat_database" },
+  { value: "SOFTWARE_ENG", key: "admin.certifications.cat_software_eng" },
+  { value: "MILESTONE", key: "admin.certifications.cat_milestones" },
+  { value: "ACHIEVEMENT", key: "admin.certifications.cat_achievements" },
+  { value: "SKILL_PATH", key: "admin.certifications.cat_skill_paths" },
 ];
 const LANGUAGES = ["ALL", "JAVA", "PYTHON", "CPP", "JAVASCRIPT", "SQL", "REACT", "SPRING_BOOT", "AWS", "DOCKER", "GIT", "DSA", "DATABASE", "OOP"];
 const DIFFICULTIES = ["ALL", "BEGINNER", "INTERMEDIATE", "ADVANCED", "EXPERT"];
@@ -26,6 +30,7 @@ const STATUSES = ["ALL", "ACTIVE", "DISABLED", "ARCHIVED"];
 const PAGE_SIZES = [10, 25, 50];
 
 export default function AdminCertifications() {
+  const { t } = useTranslation();
   const [certs, setCerts] = useState([]);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("ALL");
@@ -33,7 +38,7 @@ export default function AdminCertifications() {
   const [difficulty, setDifficulty] = useState("ALL");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [sortBy, setSortBy] = useState("createdAt");
-  const [sortDir, setSortDir] = useState("desc");
+  const [sortDir] = useState("desc");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
 
@@ -86,15 +91,11 @@ export default function AdminCertifications() {
       params.sortBy = sortBy;
       params.sortDir = sortDir;
       const res = await api.get("/admin/certifications", { params });
-      console.log("[AdminCertifications] API response:", res.data);
       const data = res.data?.data;
       setCerts(Array.isArray(data) ? data : []);
-      if (!Array.isArray(data)) {
-        console.warn("[AdminCertifications] Expected array but got:", typeof data, data);
-      }
     } catch (err) {
       console.error("[AdminCertifications] Fetch error:", err);
-      setError(err.response?.data?.message || err.message || "Failed to load certifications");
+      setError(err.response?.data?.message || err.message || t("cert_manage.failed"));
       setCerts([]);
     } finally {
       setLoading(false);
@@ -129,15 +130,15 @@ export default function AdminCertifications() {
     try {
       setDuplicatingId(cert.id);
       await api.post("/admin/certifications", {
-        name: `${cert.name} (Copy)`, description: cert.description, category: cert.category,
+        name: `${cert.name} ${t("admin.certifications.copy_suffix", { ns: "admin" })}`, description: cert.description, category: cert.category,
         language: cert.language, difficulty: cert.difficulty, badge: cert.badge,
         certificateTemplate: cert.certificateTemplate, passingScore: cert.passingScore,
         requiredProblems: cert.requiredProblems, requiredAssessmentId: cert.requiredAssessmentId,
       });
-      notify.success("Certification duplicated");
+      notify.success(t("admin.certifications.duplicated", { ns: "admin" }));
       loadCerts();
     } catch {
-      notify.error("Failed to duplicate");
+      notify.error(t("admin.certifications.failed_duplicate", { ns: "admin" }));
     } finally {
       setDuplicatingId(null);
     }
@@ -161,7 +162,7 @@ export default function AdminCertifications() {
       }
       setShowForm(false);
       loadCerts();
-    } catch (err) {
+    } catch {
       notify.error("Failed to save certification");
     }
   };
@@ -172,7 +173,7 @@ export default function AdminCertifications() {
       notify.success("Certification deleted");
       setShowDelete(false);
       loadCerts();
-    } catch (err) {
+    } catch {
       notify.error("Failed to delete");
     }
   };
@@ -182,7 +183,7 @@ export default function AdminCertifications() {
       await api.patch(`/admin/certifications/${id}/${action}`);
       notify.success(`Certification ${action}ed`);
       loadCerts();
-    } catch (err) {
+    } catch {
       notify.error(`Failed to ${action}`);
     }
   };
@@ -194,7 +195,7 @@ export default function AdminCertifications() {
       setRecipientCertId(id);
       setRecipientSearch("");
       setShowRecipients(true);
-    } catch (err) {
+    } catch {
       notify.error("Failed to load recipients");
     }
   };
@@ -209,7 +210,7 @@ export default function AdminCertifications() {
       notify.success(res.data.message || "Issued successfully");
       setShowIssue(false);
       loadCerts();
-    } catch (err) {
+    } catch {
       notify.error("Failed to issue certifications");
     }
   };
@@ -264,12 +265,12 @@ export default function AdminCertifications() {
     const map = {
       LANGUAGE: { label: "Language", cls: "badge-primary" },
       WEB_DEV: { label: "Web Dev", cls: "badge-info" },
-      DSA: { label: "DSA", cls: "badge-warning text-dark" },
+      DSA: { label: "DSA", cls: "badge-warning" },
       CLOUD: { label: "Cloud", cls: "badge-info" },
       DATABASE: { label: "DB", cls: "badge-primary" },
       SOFTWARE_ENG: { label: "SW Eng", cls: "badge-muted" },
       MILESTONE: { label: "Milestone", cls: "badge-success" },
-      ACHIEVEMENT: { label: "Achievement", cls: "badge-warning text-dark" },
+      ACHIEVEMENT: { label: "Achievement", cls: "badge-warning" },
       SKILL_PATH: { label: "Skill Path", cls: "badge-primary" },
     };
     const m = map[cat];
@@ -287,10 +288,24 @@ export default function AdminCertifications() {
         <p className="page-subtitle">Create, edit, disable, archive, duplicate, import, and issue certifications.</p>
       </header>
 
-      <div className="page-toolbar">
-        <SearchBar value={search} onChange={setSearch} placeholder="Search by name or description..." />
-        <div className="d-flex gap-3 flex-wrap">
-          <FilterBar value={category} onChange={setCategory} options={CATEGORIES} />
+      <div className="cert-toolbar">
+        <div className="cert-toolbar-row">
+          <SearchBar value={search} onChange={setSearch} placeholder="Search by name or description..." />
+          <div className="cert-toolbar-actions">
+            <button type="button" className="btn btn-primary" onClick={openCreate}>+ New Certification</button>
+            <button type="button" className="btn btn-outline-secondary" onClick={() => setShowImport(true)}>Import</button>
+            <button type="button" className="btn btn-outline-secondary" onClick={handleExport}>Export CSV</button>
+          </div>
+        </div>
+        <div className="cert-toolbar-row cert-toolbar-filters">
+          <FilterBar
+            value={category}
+            onChange={setCategory}
+            options={CATEGORIES.map(c => ({
+              value: c.value,
+              label: c.value === "ALL" ? "All Categories" : t(c.key, { ns: "admin" }),
+            }))}
+          />
           <FilterBar value={language} onChange={setLanguage} options={LANGUAGES.map(l => ({ value: l, label: l === "ALL" ? "All Languages" : l }))} />
           <FilterBar value={difficulty} onChange={setDifficulty} options={DIFFICULTIES.map(d => ({ value: d, label: d === "ALL" ? "All Difficulties" : d }))} />
           <FilterBar value={statusFilter} onChange={setStatusFilter} options={STATUSES.map(s => ({ value: s, label: s === "ALL" ? "All Statuses" : s }))} />
@@ -302,9 +317,6 @@ export default function AdminCertifications() {
             { value: "difficulty", label: "Difficulty" },
             { value: "recipientCount", label: "Popularity" },
           ]} />
-          <button type="button" className="btn btn-success" onClick={openCreate}>+ New Certification</button>
-          <button type="button" className="btn btn-outline-secondary" onClick={() => setShowImport(true)}>Import</button>
-          <button type="button" className="btn btn-outline-secondary" onClick={handleExport}>Export CSV</button>
         </div>
       </div>
 
@@ -352,15 +364,15 @@ export default function AdminCertifications() {
                 <td>{statusBadge(cert.status)}</td>
                 <td className="fw-bold">{cert.recipientCount}</td>
                 <td>
-                  <div className="quick-actions">
-                    <button className="btn btn-primary btn-sm" onClick={() => openEdit(cert)} title="Edit">Edit</button>
-                    <button className="btn btn-outline-secondary btn-sm" onClick={() => handleDuplicate(cert)} title="Duplicate" disabled={duplicatingId === cert.id}>Copy</button>
-                    <button className="btn btn-info btn-sm" onClick={() => openRecipients(cert.id)} title="View recipients">Users</button>
-                    <button className="btn btn-success btn-sm" onClick={() => openIssue(cert.id)} title="Issue to users">Issue</button>
-                    {cert.status === "ACTIVE" && <button className="btn btn-secondary btn-sm" onClick={() => handleAction(cert.id, "disable")}>Disable</button>}
-                    {cert.status !== "ARCHIVED" && <button className="btn btn-outline-secondary btn-sm" onClick={() => handleAction(cert.id, "archive")}>Archive</button>}
-                    {cert.status !== "ACTIVE" && <button className="btn btn-warning btn-sm" onClick={() => handleAction(cert.id, "restore")}>Restore</button>}
-                    <button className="btn btn-danger btn-sm" onClick={() => { setDeleteId(cert.id); setShowDelete(true); }}>Delete</button>
+                  <div className="cert-actions">
+                    <button className="cert-action-btn btn btn-primary btn-sm" onClick={() => openEdit(cert)} title="Edit"><FaPen /></button>
+                    <button className="cert-action-btn btn btn-outline-secondary btn-sm" onClick={() => handleDuplicate(cert)} title="Duplicate" disabled={duplicatingId === cert.id}><FaCopy /></button>
+                    <button className="cert-action-btn btn btn-info btn-sm" onClick={() => openRecipients(cert.id)} title="View recipients"><FaUsers /></button>
+                    <button className="cert-action-btn btn btn-success btn-sm" onClick={() => openIssue(cert.id)} title="Issue to users"><FaPaperPlane /></button>
+                    {cert.status === "ACTIVE" && <button className="cert-action-btn btn btn-secondary btn-sm" onClick={() => handleAction(cert.id, "disable")} title="Disable"><FaBan /></button>}
+                    {cert.status !== "ARCHIVED" && <button className="cert-action-btn btn btn-outline-secondary btn-sm" onClick={() => handleAction(cert.id, "archive")} title="Archive"><FaArchive /></button>}
+                    {cert.status !== "ACTIVE" && <button className="cert-action-btn btn btn-warning btn-sm" onClick={() => handleAction(cert.id, "restore")} title="Restore"><FaUndo /></button>}
+                    <button className="cert-action-btn btn btn-danger btn-sm" onClick={() => { setDeleteId(cert.id); setShowDelete(true); }} title="Delete"><FaTrash /></button>
                   </div>
                 </td>
               </tr>

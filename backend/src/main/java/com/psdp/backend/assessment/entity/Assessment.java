@@ -68,6 +68,12 @@ public class Assessment {
     @Builder.Default
     private AssessmentStatus status = AssessmentStatus.DRAFT;
 
+    /** Admin note left when an assessment is rejected. */
+    @Column(columnDefinition = "TEXT")
+    private String reviewReason;
+
+    private LocalDateTime reviewedAt;
+
     /** Window when candidates may join */
     private LocalDateTime windowStart;
     private LocalDateTime windowEnd;

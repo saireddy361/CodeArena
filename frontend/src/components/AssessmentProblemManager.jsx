@@ -1,10 +1,15 @@
 import { useMemo, useState, useCallback, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import ProblemModal from "./ProblemModal";
 import { notify } from "../utils/notify";
 import { LANGUAGE_OPTIONS } from "../api/assessmentApi";
 
 const DIFFICULTIES = ["ALL", "EASY", "MEDIUM", "HARD"];
-const DIFFICULTY_LABELS = { EASY: "Easy", MEDIUM: "Medium", HARD: "Hard" };
+const DIFFICULTY_KEYS = {
+  EASY: "comp.mgr_diff_easy",
+  MEDIUM: "comp.mgr_diff_medium",
+  HARD: "comp.mgr_diff_hard",
+};
 
 const LANG_STARTER_KEYS = {
   Java: "starterCodeJava",
@@ -74,6 +79,8 @@ export default function AssessmentProblemManager({
   onLoadCustomForEdit,
   busy = false,
 }) {
+  const { t } = useTranslation();
+  const diffLabel = (d) => (DIFFICULTY_KEYS[d] ? t(DIFFICULTY_KEYS[d]) : d);
   const [search, setSearch] = useState("");
   const [difficulty, setDifficulty] = useState("ALL");
   const [tag, setTag] = useState("ALL");
@@ -216,7 +223,7 @@ export default function AssessmentProblemManager({
   const applyPendingSelection = async () => {
     const ids = Array.from(pendingSelect);
     if (!ids.length) {
-      notify.error("Select at least one problem from the library");
+      notify.error(t("comp.mgr_select_at_least_one"));
       return;
     }
     if (isHost) {
@@ -245,7 +252,7 @@ export default function AssessmentProblemManager({
       .filter(Boolean);
     if (toAdd.length) onSelectedChange([...selected, ...toAdd]);
     clearPending();
-    notify.success(`Added ${toAdd.length} problem(s)`);
+    notify.success(t("comp.mgr_added_problems", { count: toAdd.length }));
   };
 
   const removeFromSelected = async (item) => {
@@ -333,7 +340,7 @@ export default function AssessmentProblemManager({
 
   const openEditLinked = async (item) => {
     if (!onLoadCustomForEdit) {
-      notify.error("Edit is not available");
+      notify.error(t("comp.mgr_edit_unavailable"));
       return;
     }
     try {
@@ -342,18 +349,18 @@ export default function AssessmentProblemManager({
       setEditingLinked({ ...full, problemId: item.problemId });
       setShowModal(true);
     } catch (e) {
-      notify.error(e?.message || "Could not load problem for edit");
+      notify.error(e?.message || t("comp.mgr_load_edit_failed"));
     }
   };
 
   const onModalSave = async (problem) => {
     if (!problem.title?.trim() || !problem.description?.trim()) {
-      notify.error("Title and description are required");
+      notify.error(t("comp.mgr_title_desc_required"));
       return;
     }
     const samples = problem.sampleTests || [];
     if (!samples.length && !problem.sampleInput) {
-      notify.error("Add at least one sample test case");
+      notify.error(t("comp.mgr_sample_required"));
       return;
     }
 
@@ -367,7 +374,7 @@ export default function AssessmentProblemManager({
         await onUpdateCustom(editingLinked.problemId, withTopic);
         setShowModal(false);
         setEditingLinked(null);
-        notify.success("Custom problem updated");
+        notify.success(t("comp.mgr_custom_updated"));
       } catch {
         /* parent notifies */
       }
@@ -378,7 +385,7 @@ export default function AssessmentProblemManager({
       try {
         await onAddCustom(withTopic);
         setShowModal(false);
-        notify.success(`Custom problem "${withTopic.title}" added`);
+        notify.success(t("comp.mgr_custom_added", { title: withTopic.title }));
       } catch {
         /* parent notifies */
       }
@@ -393,7 +400,7 @@ export default function AssessmentProblemManager({
       );
       setShowModal(false);
       setEditingDraft(null);
-      notify.success("Custom problem updated");
+      notify.success(t("comp.mgr_custom_updated"));
       return;
     }
 
@@ -405,7 +412,7 @@ export default function AssessmentProblemManager({
       },
     ]);
     setShowModal(false);
-    notify.success(`Custom problem "${withTopic.title}" added to draft`);
+    notify.success(t("comp.mgr_custom_draft", { title: withTopic.title }));
   };
 
   const moveUp = (index) => {
@@ -427,17 +434,9 @@ export default function AssessmentProblemManager({
     const val = Math.max(1, parseInt(editingPoints.value, 10) || 1);
 
     if (isHost) {
-      // Host mode: update via the points map
-      const updated = linkedProblems.map((p) => {
-        if ((p.problemId ?? p.id) === item.problemId) {
-          return { ...p, points: val };
-        }
-        return p;
-      });
       // We need to trigger an update via the API
       // The parent will handle re-saving
-      notify.info("Points updated locally. Save assessment to persist.");
-      setLinkedProblems(updated);
+      notify.info(t("comp.mgr_points_local"));
     } else {
       // Create mode: update locally
       const updatedSelected = selected.map((s) => {
@@ -462,20 +461,19 @@ export default function AssessmentProblemManager({
     <div className="asmt-manage-problems">
       <div className="asmt-mp-head">
         <div>
-          <h2 className="asmt-mp-title">Manage problems</h2>
+          <h2 className="asmt-mp-title">{t("comp.mgr_title")}</h2>
           <p className="asmt-mp-sub">
-            Search the library, filter by difficulty / tags / language, then build
-            your ordered set. You can also create custom problems.
+            {t("comp.mgr_subtitle")}
           </p>
         </div>
         <div className="asmt-mp-head-right">
           <div className="asmt-mp-total" aria-live="polite">
             <strong>{totalSelected}</strong>
-            <span>selected</span>
+            <span>{t("comp.mgr_selected")}</span>
           </div>
           <div className="asmt-mp-total-marks" aria-live="polite">
             <strong>{totalMarks}</strong>
-            <span>total marks</span>
+            <span>{t("comp.mgr_total_marks")}</span>
           </div>
         </div>
       </div>
@@ -489,7 +487,7 @@ export default function AssessmentProblemManager({
             return (
               <div key={d} className="asmt-mp-dist-item">
                 <span className={`asmt-mp-dist-dot ${diffClass(d)}`} />
-                <span className="asmt-mp-dist-label">{DIFFICULTY_LABELS[d]}</span>
+                <span className="asmt-mp-dist-label">{diffLabel(d)}</span>
                 <span className="asmt-mp-dist-count">{count}</span>
                 <div className="asmt-mp-dist-bar-track">
                   <div
@@ -507,29 +505,29 @@ export default function AssessmentProblemManager({
         {/* Library browser */}
         <div className="asmt-mp-library">
           <div className="asmt-mp-panel-head">
-            <h3>Problem library</h3>
-            <span className="asmt-mp-count">{filteredLibrary.length} shown</span>
+            <h3>{t("comp.mgr_library_title")}</h3>
+            <span className="asmt-mp-count">{t("comp.mgr_shown", { count: filteredLibrary.length })}</span>
           </div>
 
           <div className="asmt-mp-filters">
             <input
               type="search"
               className="form-control search-input asmt-mp-search"
-              placeholder="Search by title, id, or tag…"
+              placeholder={t("comp.mgr_search_placeholder")}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              aria-label="Search problems"
+              aria-label={t("comp.mgr_search_problems")}
             />
             <div className="asmt-mp-filter-row">
               <select
                 className="form-select"
                 value={difficulty}
                 onChange={(e) => setDifficulty(e.target.value)}
-                aria-label="Filter by difficulty"
+                aria-label={t("comp.mgr_filter_difficulty")}
               >
                 {DIFFICULTIES.map((d) => (
                   <option key={d} value={d}>
-                    {d === "ALL" ? "All difficulties" : DIFFICULTY_LABELS[d]}
+                    {d === "ALL" ? t("comp.mgr_all_difficulties") : diffLabel(d)}
                   </option>
                 ))}
               </select>
@@ -537,9 +535,9 @@ export default function AssessmentProblemManager({
                 className="form-select"
                 value={tag}
                 onChange={(e) => setTag(e.target.value)}
-                aria-label="Filter by tag"
+                aria-label={t("comp.mgr_filter_tag")}
               >
-                <option value="ALL">All tags</option>
+                <option value="ALL">{t("comp.mgr_all_tags")}</option>
                 {allTags.map((t) => (
                   <option key={t} value={t}>
                     {t}
@@ -550,9 +548,9 @@ export default function AssessmentProblemManager({
                 className="form-select"
                 value={language}
                 onChange={(e) => setLanguage(e.target.value)}
-                aria-label="Filter by language"
+                aria-label={t("comp.mgr_filter_language")}
               >
-                <option value="ALL">All languages</option>
+                <option value="ALL">{t("comp.mgr_all_languages")}</option>
                 {LANGUAGE_OPTIONS.map((l) => (
                   <option key={l} value={l}>
                     {l}
@@ -569,7 +567,7 @@ export default function AssessmentProblemManager({
               onClick={selectAllFiltered}
               disabled={!filteredLibrary.length || busy}
             >
-              Select all shown
+              {t("comp.mgr_select_all")}
             </button>
             <button
               type="button"
@@ -577,7 +575,7 @@ export default function AssessmentProblemManager({
               onClick={clearPending}
               disabled={!pendingSelect.size || busy}
             >
-              Clear
+              {t("comp.mgr_clear")}
             </button>
             <button
               type="button"
@@ -585,13 +583,13 @@ export default function AssessmentProblemManager({
               onClick={applyPendingSelection}
               disabled={!pendingSelect.size || busy}
             >
-              Add selected ({pendingSelect.size})
+              {t("comp.mgr_add_selected", { count: pendingSelect.size })}
             </button>
           </div>
 
-          <div className="asmt-mp-list" role="listbox" aria-label="Available problems">
+          <div className="asmt-mp-list" role="listbox" aria-label={t("comp.mgr_available_problems")}>
             {filteredLibrary.length === 0 && (
-              <div className="asmt-mp-empty">No problems match these filters.</div>
+              <div className="asmt-mp-empty">{t("comp.mgr_no_match")}</div>
             )}
             {filteredLibrary.map((p) => {
               const checked = pendingSelect.has(p.id);
@@ -615,7 +613,7 @@ export default function AssessmentProblemManager({
                     </div>
                     <div className="asmt-mp-row-meta">
                       <span className={diffClass(p.difficulty)}>
-                        {DIFFICULTY_LABELS[p.difficulty] || p.difficulty}
+                        {diffLabel(p.difficulty)}
                       </span>
                       {p.points != null && (
                         <span className="asmt-mp-pts">{p.points} pts</span>
@@ -638,13 +636,13 @@ export default function AssessmentProblemManager({
         {/* Selected panel */}
         <div className="asmt-mp-selected">
           <div className="asmt-mp-panel-head">
-            <h3>Selected problems</h3>
+            <h3>{t("comp.mgr_selected_title")}</h3>
             <span className="asmt-mp-count">
-              {totalSelected} total &middot; {totalMarks} pts
+              {t("comp.mgr_selected_count", { selected: totalSelected, marks: totalMarks })}
             </span>
           </div>
           <p className="asmt-mp-hint">
-            Drag to reorder &middot; click marks to edit &middot; order is the sequence candidates will see
+            {t("comp.mgr_reorder_hint")}
           </p>
 
           <div className="asmt-mp-selected-actions">
@@ -654,14 +652,14 @@ export default function AssessmentProblemManager({
               onClick={openCreateCustom}
               disabled={busy}
             >
-              + Create custom problem
+              {t("comp.mgr_create_custom")}
             </button>
           </div>
 
           <div className="asmt-mp-selected-list">
             {totalSelected === 0 && (
               <div className="asmt-mp-empty">
-                No problems selected yet. Pick from the library or create a custom problem.
+                {t("comp.mgr_no_selected")}
               </div>
             )}
             {selectedPanel.map((item, index) => (
@@ -676,7 +674,7 @@ export default function AssessmentProblemManager({
                 onDrop={() => onDrop(index)}
                 onDragEnd={onDragEnd}
               >
-                <span className="asmt-mp-drag" title="Drag to reorder" aria-hidden>
+                <span className="asmt-mp-drag" title={t("comp.mgr_drag_reorder")} aria-hidden>
                   ⠿
                 </span>
                 <span className="asmt-mp-order">{index + 1}</span>
@@ -684,12 +682,12 @@ export default function AssessmentProblemManager({
                   <div className="asmt-mp-row-title">
                     <strong>{item.title}</strong>
                     {item.isCustom && (
-                      <span className="asmt-mp-custom-badge">Custom</span>
+                      <span className="asmt-mp-custom-badge">{t("comp.mgr_custom")}</span>
                     )}
                   </div>
                   <div className="asmt-mp-row-meta">
                     <span className={diffClass(item.difficulty)}>
-                      {DIFFICULTY_LABELS[item.difficulty] || item.difficulty || "—"}
+                      {diffLabel(item.difficulty) || "—"}
                     </span>
                     {editingPoints?.key === item.key ? (
                       <span className="asmt-mp-pts-editing">
@@ -714,7 +712,7 @@ export default function AssessmentProblemManager({
                       <span
                         className="asmt-mp-pts asmt-mp-pts-clickable"
                         onClick={() => startEditPoints(item)}
-                        title="Click to edit marks"
+                        title={t("comp.mgr_edit_marks")}
                       >
                         {item.points ?? 100} pts
                       </span>
@@ -727,8 +725,8 @@ export default function AssessmentProblemManager({
                     className="btn btn-secondary btn-sm asmt-mp-icon-btn"
                     onClick={() => moveUp(index)}
                     disabled={index === 0 || busy}
-                    title="Move up"
-                    aria-label="Move up"
+                    title={t("comp.mgr_move_up")}
+                    aria-label={t("comp.mgr_move_up")}
                   >
                     ↑
                   </button>
@@ -737,8 +735,8 @@ export default function AssessmentProblemManager({
                     className="btn btn-secondary btn-sm asmt-mp-icon-btn"
                     onClick={() => moveDown(index)}
                     disabled={index === selectedPanel.length - 1 || busy}
-                    title="Move down"
-                    aria-label="Move down"
+                    title={t("comp.mgr_move_down")}
+                    aria-label={t("comp.mgr_move_down")}
                   >
                     ↓
                   </button>
@@ -751,7 +749,7 @@ export default function AssessmentProblemManager({
                       }
                       disabled={busy}
                     >
-                      Edit
+                      {t("comp.mgr_edit")}
                     </button>
                   )}
                   <button
@@ -760,7 +758,7 @@ export default function AssessmentProblemManager({
                     onClick={() => removeFromSelected(item)}
                     disabled={busy}
                   >
-                    Remove
+                    {t("comp.mgr_remove")}
                   </button>
                 </div>
               </div>

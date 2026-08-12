@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import Navbar from "../../components/Navbar";
 import Sidebar from "../../components/Sidebar";
@@ -8,15 +9,15 @@ import api from "../../api/axios";
 import { notify } from "../../utils/notify";
 import "../../styles/contest.css";
 
-function formatCountdown(totalSec) {
+function formatCountdown(totalSec, t) {
   if (totalSec == null || totalSec < 0) return null;
   const s = Math.floor(totalSec);
   const h = Math.floor(s / 3600);
   const m = Math.floor((s % 3600) / 60);
   const sec = s % 60;
-  if (h > 0) return `${h}h ${m}m ${sec}s`;
-  if (m > 0) return `${m}m ${sec}s`;
-  return `${sec}s`;
+  if (h > 0) return t("contests.lobby.countdown_hms", { h, m, s: sec });
+  if (m > 0) return t("contests.lobby.countdown_ms", { m, s: sec });
+  return t("contests.lobby.countdown_s", { s: sec });
 }
 
 function formatWhen(iso) {
@@ -37,6 +38,7 @@ function formatWhen(iso) {
 export default function ContestLobby() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const [detail, setDetail] = useState(null);
   const [loading, setLoading] = useState(true);
   const [library, setLibrary] = useState([]);
@@ -58,7 +60,7 @@ export default function ContestLobby() {
       const res = await api.get(`/rooms/${id}`);
       setDetail(res.data?.data || null);
     } catch (e) {
-      notify.error(e.response?.data?.message || "Failed to load room");
+      notify.error(e.response?.data?.message || t("contests.lobby.load_failed"));
     } finally {
       setLoading(false);
     }
@@ -135,45 +137,45 @@ export default function ContestLobby() {
   const start = async () => {
     try {
       await api.post(`/rooms/${id}/start`);
-      notify.success("Contest started!");
+      notify.success(t("contests.lobby.contest_started"));
       await load();
     } catch (e) {
-      notify.error(e.response?.data?.message || "Start failed");
+      notify.error(e.response?.data?.message || t("contests.lobby.start_failed"));
     }
   };
 
   const end = async () => {
     try {
       await api.post(`/rooms/${id}/end`);
-      notify.success("Contest ended");
+      notify.success(t("contests.lobby.contest_ended"));
       await load();
       navigate(`/contests/${id}/results`);
     } catch (e) {
-      notify.error(e.response?.data?.message || "End failed");
+      notify.error(e.response?.data?.message || t("contests.lobby.end_failed"));
     }
   };
 
   const deleteRoom = async () => {
     try {
       await api.delete(`/rooms/${id}`);
-      notify.success("Room deleted");
+      notify.success(t("contests.lobby.room_deleted"));
       navigate("/contests");
     } catch (e) {
-      notify.error(e.response?.data?.message || "Delete failed");
+      notify.error(e.response?.data?.message || t("contests.lobby.delete_failed"));
     }
   };
 
   const join = async () => {
     try {
-      const code = prompt("Access code (leave blank if public)", "");
+      const code = prompt(t("contests.lobby.access_prompt"), "");
       await api.post("/rooms/join", {
         roomCode: room.roomCode,
         accessCode: code || undefined,
       });
-      notify.success("Joined");
+      notify.success(t("contests.lobby.joined"));
       load();
     } catch (e) {
-      notify.error(e.response?.data?.message || "Join failed");
+      notify.error(e.response?.data?.message || t("contests.lobby.join_failed"));
     }
   };
 
@@ -189,7 +191,7 @@ export default function ContestLobby() {
   const addSelectedLibrary = async () => {
     const problemIds = Object.keys(selectedLib).map(Number);
     if (!problemIds.length) {
-      notify.error("Select at least one library problem");
+      notify.error(t("contests.lobby.select_lib"));
       return;
     }
     try {
@@ -197,23 +199,23 @@ export default function ContestLobby() {
         problemIds,
         problemPoints: selectedLib,
       });
-      notify.success(`Added ${problemIds.length} problem(s)`);
+      notify.success(t("contests.lobby.added_problems", { count: problemIds.length }));
       setSelectedLib({});
       load();
     } catch (e) {
-      notify.error(e.response?.data?.message || "Add failed");
+      notify.error(e.response?.data?.message || t("contests.lobby.add_failed"));
     }
   };
 
   const saveCustomProblem = async (problem) => {
     if (!problem.title?.trim() || !problem.description?.trim()) {
-      notify.error("Title and description are required");
+      notify.error(t("contests.lobby.title_desc_required"));
       return;
     }
     const samples = problem.sampleTests || [];
     const hidden = problem.hiddenTests || [];
     if (!samples.length && !problem.sampleInput) {
-      notify.error("Add at least one sample test case");
+      notify.error(t("contests.lobby.sample_required"));
       return;
     }
     try {
@@ -251,11 +253,11 @@ export default function ContestLobby() {
           expectedOutput: t.expectedOutput || t.output || "",
         })),
       });
-      notify.success("Custom problem created and added to contest");
+      notify.success(t("contests.lobby.custom_created"));
       setShowCustomModal(false);
       load();
     } catch (e) {
-      notify.error(e.response?.data?.message || "Custom problem failed");
+      notify.error(e.response?.data?.message || t("contests.lobby.custom_failed"));
     } finally {
       setSavingCustom(false);
     }
@@ -266,24 +268,30 @@ export default function ContestLobby() {
       await api.delete(`/rooms/${id}/problems/${pid}`);
       load();
     } catch (e) {
-      notify.error(e.response?.data?.message || "Remove failed");
+      notify.error(e.response?.data?.message || t("contests.lobby.remove_failed"));
     }
   };
 
   const copyInvite = () => {
     const link = `${window.location.origin}/contests/join/${room.roomCode}`;
     const secret = room.accessCode
-      ? `\nSecret join code: ${room.accessCode}`
+      ? `\n${t("contests.lobby.invite_secret_line", { code: room.accessCode })}`
       : room.requiresAccessCode
-        ? "\nSecret join code: (ask the host)"
+        ? `\n${t("contests.lobby.invite_secret_ask")}`
         : "";
     const when = room.startTime
-      ? `\nScheduled start: ${formatWhen(room.startTime)}`
+      ? `\n${t("contests.lobby.invite_scheduled", { when: formatWhen(room.startTime) })}`
       : "";
     navigator.clipboard?.writeText(
-      `Contest: ${room.name}\nRoom code: ${room.roomCode}${secret}${when}\nLink: ${link}`
+      t("contests.lobby.invite_text", {
+        name: room.name,
+        code: room.roomCode,
+        secret,
+        when,
+        link,
+      })
     );
-    notify.success("Invite copied");
+    notify.success(t("contests.lobby.invite_copied"));
   };
 
   const sendInvites = async (e) => {
@@ -293,7 +301,7 @@ export default function ContestLobby() {
       .map((x) => x.trim())
       .filter(Boolean);
     if (!includeParticipants && !emails.length) {
-      notify.error("Add emails or enable “include registered participants”");
+      notify.error(t("contests.lobby.invite_emails_required"));
       return;
     }
     try {
@@ -306,14 +314,14 @@ export default function ContestLobby() {
       });
       const data = res.data?.data;
       notify.success(
-        `Sent ${data?.sent ?? 0} invite(s)` +
-          (data?.failed ? ` · ${data.failed} failed` : "")
+        t("contests.lobby.sent_invites", { count: data?.sent ?? 0 }) +
+          (data?.failed ? t("contests.lobby.sent_failed", { count: data.failed }) : "")
       );
       if (data?.failedTo?.length) {
-        notify.error(`Failed: ${data.failedTo.join(", ")}`);
+        notify.error(t("contests.lobby.failed_to", { emails: data.failedTo.join(", ") }));
       }
     } catch (err) {
-      notify.error(err.response?.data?.message || "Invite failed");
+      notify.error(err.response?.data?.message || t("contests.lobby.invite_failed"));
     } finally {
       setSendingInvite(false);
     }
@@ -322,10 +330,14 @@ export default function ContestLobby() {
   const regenerateSecret = async () => {
     try {
       const res = await api.post(`/rooms/${id}/regenerate-secret`);
-      notify.success(`New secret: ${res.data?.data?.accessCode || "updated"}`);
+      notify.success(
+        t("contests.lobby.new_secret", {
+          code: res.data?.data?.accessCode || t("contests.lobby.updated"),
+        })
+      );
       load();
     } catch (err) {
-      notify.error(err.response?.data?.message || "Regenerate failed");
+      notify.error(err.response?.data?.message || t("contests.lobby.regen_failed"));
     } finally {
       setShowRegenModal(false);
     }
@@ -338,7 +350,7 @@ export default function ContestLobby() {
         <div className="page-shell">
           <Sidebar />
           <div className="page-content">
-            <p className="text-muted">Loading lobby…</p>
+            <p className="text-muted">{t("contest.lobby_loading")}</p>
           </div>
         </div>
       </>
@@ -352,8 +364,8 @@ export default function ContestLobby() {
         <div className="page-shell">
           <Sidebar />
           <div className="page-content">
-            <p>Room not found</p>
-            <Link to="/contests">Back</Link>
+            <p>{t("contest.room_not_found")}</p>
+            <Link to="/contests">{t("contests.lobby.back")}</Link>
           </div>
         </div>
       </>
@@ -374,71 +386,71 @@ export default function ContestLobby() {
             </div>
             <h1>{room.name}</h1>
             <p className="text-muted" style={{ margin: 0 }}>
-              {room.description || "No description provided."}
+              {room.description || t("contests.lobby.no_description")}
             </p>
             <div className="lobby-stats">
               <div>
                 <strong>{room.durationMinutes}m</strong>
-                <span>Duration</span>
+                <span>{t("contests.lobby.duration")}</span>
               </div>
               <div>
                 <strong>{room.problemCount}</strong>
-                <span>Problems</span>
+                <span>{t("contest.problems")}</span>
               </div>
               <div>
                 <strong>
                   {room.participantCount}/{room.maxParticipants}
                 </strong>
-                <span>Participants</span>
+                <span>{t("contest.participants")}</span>
               </div>
               <div>
                 <strong>Top {room.winnerCount}</strong>
-                <span>Winners</span>
+                <span>{t("contest.winners")}</span>
               </div>
               <div>
                 <strong>{room.creatorName}</strong>
-                <span>Host</span>
+                <span>{t("contest.host")}</span>
               </div>
               {room.startTime && (
                 <div>
                   <strong>{formatWhen(room.startTime)}</strong>
-                  <span>Scheduled start</span>
+                  <span>{t("contest.scheduled_start")}</span>
                 </div>
               )}
               {room.status === "SCHEDULED" && secondsUntilStart != null && (
                 <div>
-                  <strong>{formatCountdown(secondsUntilStart)}</strong>
-                  <span>Auto-starts in</span>
+                  <strong>{formatCountdown(secondsUntilStart, t)}</strong>
+                  <span>{t("contest.auto_starts")}</span>
                 </div>
               )}
             </div>
             <div className="contest-actions-row" style={{ marginTop: 16, marginBottom: 0 }}>
               <button type="button" className="btn btn-outline-secondary btn-sm" onClick={copyInvite}>
-                Copy invite
+                {t("contests.lobby.copy_invite")}
               </button>
               {!isParticipant && !canManage && (
                 <button type="button" className="btn btn-primary btn-sm" onClick={join}>
-                  Join room
+                  {t("contests.lobby.join_room")}
                 </button>
               )}
               {isCreator && (
-                <span className="contest-chip" title="Hosts manage the room only">
-                  Host (not competing)
+                <span className="contest-chip" title={t("contests.lobby.host_title")}>
+                  {t("contests.lobby.host_chip")}
                 </span>
               )}
               {isAdmin && (
-                <span className="contest-chip" title="Platform admin moderation">
-                  Admin (moderator)
+                <span className="contest-chip" title={t("contests.lobby.admin_title")}>
+                  {t("contests.lobby.admin_chip")}
                 </span>
               )}
               {canManage && room.status !== "RUNNING" && room.status !== "COMPLETED" && (
                 <button type="button" className="btn btn-primary btn-sm" onClick={start}>
-                  Start contest
+                  {t("contests.lobby.start_contest")}
                 </button>
               )}
               {canManage && room.status === "RUNNING" && (
                 <button type="button" className="btn btn-danger btn-sm" onClick={() => setShowEndModal(true)}>
-                  End contest
+                  {t("contests.lobby.end_contest")}
                 </button>
               )}
               {canManage && room.status !== "COMPLETED" && (
@@ -447,7 +459,7 @@ export default function ContestLobby() {
                   className="btn btn-outline-secondary btn-sm"
                   onClick={() => setShowDeleteModal(true)}
                 >
-                  Delete room
+                  {t("contests.lobby.delete_room")}
                 </button>
               )}
               {/* Only contestants enter the arena — never host/admin as players */}
@@ -457,7 +469,7 @@ export default function ContestLobby() {
                   className="btn btn-primary btn-sm"
                   onClick={() => navigate(`/contests/${id}/play`)}
                 >
-                  Enter arena
+                  {t("contests.lobby.enter_arena")}
                 </button>
               )}
               {room.status === "COMPLETED" && (
@@ -466,11 +478,11 @@ export default function ContestLobby() {
                   className="btn btn-primary btn-sm"
                   onClick={() => navigate(`/contests/${id}/results`)}
                 >
-                  Results & winners
+                  {t("contests.lobby.results_winners")}
                 </button>
               )}
               <Link to={`/contests/${id}/leaderboard`} className="btn btn-outline-secondary btn-sm">
-                Leaderboard
+                {t("nav.leaderboard")}
               </Link>
             </div>
           </div>
@@ -479,13 +491,13 @@ export default function ContestLobby() {
             <div className="section-card" style={{ marginBottom: 16 }}>
               <div className="section-body">
                 <p className="mb-0" style={{ fontWeight: 600 }}>
-                  Waiting room — contest has not started yet.
+                  {t("contests.lobby.waiting_room")}
                   {room.status === "SCHEDULED" && room.startTime
-                    ? ` Auto-starts at ${formatWhen(room.startTime)}.`
+                    ? ` ${t("contests.lobby.auto_starts_at", { when: formatWhen(room.startTime) })}`
                     : ""}
                   {canManage
-                    ? " Add problems, email invites with the secret code, or start manually."
-                    : " Wait for the scheduled start or the host."}
+                    ? ` ${t("contests.lobby.manage_hint")}`
+                    : ` ${t("contests.lobby.participant_hint")}`}
                 </p>
               </div>
             </div>
@@ -494,7 +506,7 @@ export default function ContestLobby() {
           {canManage && (
             <div className="section-card" style={{ marginBottom: 16 }}>
               <div className="section-head">
-                <h3>Secret code &amp; email invites</h3>
+                <h3>{t("contests.lobby.secret_section")}</h3>
               </div>
               <div className="section-body" style={{ display: "grid", gap: 14 }}>
                 <div
@@ -513,7 +525,7 @@ export default function ContestLobby() {
                     }}
                   >
                     <div className="text-muted" style={{ fontSize: 12, fontWeight: 700 }}>
-                      ROOM CODE
+                      {t("contests.lobby.room_code_label")}
                     </div>
                     <div style={{ fontSize: 22, fontWeight: 800, letterSpacing: 1 }}>
                       {room.roomCode}
@@ -528,7 +540,7 @@ export default function ContestLobby() {
                     }}
                   >
                     <div className="text-muted" style={{ fontSize: 12, fontWeight: 700 }}>
-                      SECRET JOIN CODE
+                      {t("contests.lobby.secret_join_code_label")}
                     </div>
                     <div style={{ fontSize: 22, fontWeight: 800, letterSpacing: 1 }}>
                       {room.accessCode || "—"}
@@ -541,7 +553,7 @@ export default function ContestLobby() {
                     className="btn btn-outline-secondary btn-sm"
                     onClick={() => setShowRegenModal(true)}
                   >
-                    Regenerate secret
+                    {t("contests.lobby.regenerate_secret")}
                   </button>
                   <button
                     type="button"
@@ -549,18 +561,18 @@ export default function ContestLobby() {
                     onClick={() => {
                       if (room.accessCode) {
                         navigator.clipboard?.writeText(room.accessCode);
-                        notify.success("Secret copied");
+                        notify.success(t("contests.lobby.secret_copied"));
                       }
                     }}
                   >
-                    Copy secret
+                    {t("contests.lobby.copy_secret")}
                   </button>
                 </div>
 
                 <form onSubmit={sendInvites} style={{ display: "grid", gap: 10 }}>
                   <div>
                     <label className="form-label">
-                      Email addresses (comma or newline separated)
+                      {t("contests.lobby.emails_label")}
                     </label>
                     <textarea
                       className="form-control"
@@ -571,10 +583,10 @@ export default function ContestLobby() {
                     />
                   </div>
                   <div>
-                    <label className="form-label">Personal note (optional)</label>
+                    <label className="form-label">{t("contests.lobby.note_label")}</label>
                     <input
                       className="form-control"
-                      placeholder="Be ready 5 minutes early…"
+                      placeholder={t("contests.lobby.note_placeholder")}
                       value={inviteMessage}
                       onChange={(e) => setInviteMessage(e.target.value)}
                     />
@@ -593,7 +605,9 @@ export default function ContestLobby() {
                       checked={includeParticipants}
                       onChange={(e) => setIncludeParticipants(e.target.checked)}
                     />
-                    Also email all registered participants ({room.participantCount || 0})
+                    {t("contests.lobby.email_participants", {
+                      count: room.participantCount || 0,
+                    })}
                   </label>
                   <div className="contest-actions-row" style={{ marginBottom: 0 }}>
                     <button
@@ -601,12 +615,11 @@ export default function ContestLobby() {
                       className="btn btn-primary btn-sm"
                       disabled={sendingInvite}
                     >
-                      {sendingInvite ? "Sending…" : "Send beautiful HTML invites"}
+                      {sendingInvite ? t("assessments.sending") : t("contests.lobby.send_invites")}
                     </button>
                   </div>
                   <p className="text-muted" style={{ fontSize: 12, margin: 0 }}>
-                    Emails include the room code, secret join code, schedule, and a
-                    one-click lobby link. Uses your configured SMTP (Gmail app password).
+                    {t("contests.lobby.invite_note")}
                   </p>
                 </form>
               </div>
@@ -622,11 +635,11 @@ export default function ContestLobby() {
           >
             <div className="section-card">
               <div className="section-head">
-                <h3>Problems</h3>
+                <h3>{t("contest.problems")}</h3>
               </div>
               <div className="section-body">
                 {(detail.problems || []).length === 0 ? (
-                  <p className="text-muted">No problems yet.</p>
+                  <p className="text-muted">{t("contest.no_problems")}</p>
                 ) : (
                   <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
                     {detail.problems.map((p) => (
@@ -643,8 +656,14 @@ export default function ContestLobby() {
                       >
                         <span>
                           {p.title}{" "}
-                          <span className="contest-chip">{p.difficulty}</span>{" "}
-                          <span className="contest-chip">{p.points} pts</span>
+                          <span className="contest-chip">
+                            {t(`problems.${String(p.difficulty).toLowerCase()}`, {
+                              defaultValue: p.difficulty,
+                            })}
+                          </span>{" "}
+                          <span className="contest-chip">
+                            {t("contests.lobby.points_pts", { points: p.points })}
+                          </span>
                         </span>
                         {canManage && status !== "COMPLETED" && (
                           <button
@@ -652,7 +671,7 @@ export default function ContestLobby() {
                             className="btn btn-outline-secondary btn-sm"
                             onClick={() => removeProblem(p.problemId)}
                           >
-                            Remove
+                            {t("contests.lobby.remove")}
                           </button>
                         )}
                       </li>
@@ -669,7 +688,7 @@ export default function ContestLobby() {
                         onClick={() => setShowCustomModal(true)}
                         disabled={savingCustom}
                       >
-                        + Create custom problem
+                        {t("contests.lobby.create_custom")}
                       </button>
                       <button
                         type="button"
@@ -677,15 +696,17 @@ export default function ContestLobby() {
                         onClick={addSelectedLibrary}
                         disabled={!Object.keys(selectedLib).length}
                       >
-                        Add selected from library ({Object.keys(selectedLib).length})
+                        {t("contests.lobby.add_selected", {
+                          count: Object.keys(selectedLib).length,
+                        })}
                       </button>
                     </div>
 
                     <div>
-                      <label className="form-label">Library problems</label>
+                      <label className="form-label">{t("contest.library_problems")}</label>
                       <input
                         className="form-control"
-                        placeholder="Search by id, title, or topic…"
+                        placeholder={t("contests.lobby.search_placeholder")}
                         value={libSearch}
                         onChange={(e) => setLibSearch(e.target.value)}
                         style={{ marginBottom: 8 }}
@@ -701,7 +722,7 @@ export default function ContestLobby() {
                       >
                         {filteredLibrary.length === 0 ? (
                           <p className="text-muted" style={{ padding: 8, margin: 0 }}>
-                            No matching problems (or all already added).
+                            {t("contests.lobby.no_matching")}
                           </p>
                         ) : (
                           filteredLibrary.map((p) => (
@@ -726,13 +747,17 @@ export default function ContestLobby() {
                               <span style={{ flex: 1 }}>
                                 #{p.id} {p.title}
                               </span>
-                              <span className="contest-chip">{p.difficulty}</span>
+                              <span className="contest-chip">
+                                {t(`problems.${String(p.difficulty).toLowerCase()}`, {
+                                  defaultValue: p.difficulty,
+                                })}
+                              </span>
                               {selectedLib[p.id] != null && (
                                 <input
                                   type="number"
                                   className="form-control"
                                   style={{ width: 72 }}
-                                  title="Contest points"
+                                  title={t("contests.lobby.contest_points")}
                                   value={selectedLib[p.id]}
                                   onClick={(e) => e.stopPropagation()}
                                   onChange={(e) =>
@@ -748,8 +773,7 @@ export default function ContestLobby() {
                         )}
                       </div>
                       <p className="text-muted" style={{ fontSize: 12, marginTop: 8, marginBottom: 0 }}>
-                        Custom problems use the same editor as admin (Basic, Starters, Hints,
-                        Editorial, Tests).
+                        {t("contests.lobby.custom_same_editor")}
                       </p>
                     </div>
                   </div>
@@ -759,16 +783,16 @@ export default function ContestLobby() {
 
             <div className="section-card">
               <div className="section-head">
-                <h3>Participants</h3>
+                <h3>{t("contest.participants")}</h3>
               </div>
               <div className="section-body">
                 <table className="table align-middle mb-0">
                   <thead>
                     <tr>
                       <th>#</th>
-                      <th>Name</th>
-                      <th>Score</th>
-                      <th>Solved</th>
+                      <th>{t("leaderboard.col_name")}</th>
+                      <th>{t("contest.score")}</th>
+                      <th>{t("contest.solved")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -794,9 +818,9 @@ export default function ContestLobby() {
           />
           <ConfirmModal
             show={showEndModal}
-            title="End contest"
-            message="End this contest for everyone? This cannot be undone."
-            confirmLabel="End contest"
+            title={t("contests.lobby.end_contest")}
+            message={t("contests.lobby.end_confirm_msg")}
+            confirmLabel={t("contests.lobby.end_contest")}
             confirmVariant="danger"
             onConfirm={() => {
               setShowEndModal(false);
@@ -806,9 +830,9 @@ export default function ContestLobby() {
           />
           <ConfirmModal
             show={showDeleteModal}
-            title="Delete room"
-            message="Delete this contest room permanently? This cannot be undone."
-            confirmLabel="Delete"
+            title={t("contests.lobby.delete_room")}
+            message={t("contests.lobby.delete_confirm_msg")}
+            confirmLabel={t("common.delete")}
             confirmVariant="danger"
             onConfirm={() => {
               setShowDeleteModal(false);
@@ -818,9 +842,9 @@ export default function ContestLobby() {
           />
           <ConfirmModal
             show={showRegenModal}
-            title="Regenerate secret code"
-            message="Generate a new secret join code? Old codes will stop working immediately."
-            confirmLabel="Regenerate"
+            title={t("contests.lobby.regen_title")}
+            message={t("contests.lobby.regen_msg")}
+            confirmLabel={t("contests.lobby.regenerate")}
             confirmVariant="warning"
             onConfirm={regenerateSecret}
             onCancel={() => setShowRegenModal(false)}

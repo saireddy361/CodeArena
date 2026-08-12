@@ -41,6 +41,13 @@ public class SecurityConfig {
                         // Assessment Arena — guest join / personal session (no CodeArena account)
                         .requestMatchers("/api/guest/assessments/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/assessments/public").permitAll()
+                        // Uploaded static files (certificate logo/signature, user avatars)
+                        // are referenced by plain <img> tags, which cannot send the
+                        // Authorization header — so the GET must be public.
+                        .requestMatchers(HttpMethod.GET, "/api/uploads/**").permitAll()
+                        // Certificate assets (logo + signature) are read by regular users
+                        // when previewing/downloading their own certificates.
+                        .requestMatchers(HttpMethod.GET, "/api/admin/certificate-assets").authenticated()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll())

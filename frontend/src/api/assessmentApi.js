@@ -39,6 +39,8 @@ export const assessments = {
     api.get(`/assessments/${id}/results`, { params: { filter } }),
   shortlist: (id, participantIds) =>
     api.post(`/assessments/${id}/shortlist`, { participantIds }),
+  submitForReview: (id) => api.post(`/assessments/${id}/submit`),
+  verification: () => api.get("/assessments/my/verification"),
 };
 
 /** Guest / invitation flow (no CodeArena account) */

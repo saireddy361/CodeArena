@@ -1,19 +1,22 @@
 /**
  * Soft Modern confirmation dialog (theme-aware).
  */
+import { useTranslation } from "react-i18next";
+
 export default function ConfirmModal({
   show,
   title,
   message,
   onConfirm,
   onCancel,
-  confirmLabel = "Confirm",
-  cancelLabel = "Cancel",
+  confirmLabel,
+  cancelLabel,
   /** "danger" | "primary" | "warning" */
   confirmVariant = "danger",
   /** kept for API compatibility — maps to confirmVariant if needed */
   headerVariant,
 }) {
+  const { t } = useTranslation();
   if (!show) return null;
 
   const variant = confirmVariant || headerVariant || "danger";
@@ -40,7 +43,7 @@ export default function ConfirmModal({
         <button
           type="button"
           className="confirm-modal-close"
-          aria-label="Close"
+          aria-label={t("comp.confirm_close")}
           onClick={onCancel}
         >
           ×
@@ -62,10 +65,10 @@ export default function ConfirmModal({
             className="confirm-modal-btn confirm-modal-btn-ghost"
             onClick={onCancel}
           >
-            {cancelLabel}
+            {cancelLabel || t("comp.confirm_cancel")}
           </button>
           <button type="button" className={confirmBtnClass} onClick={onConfirm}>
-            {confirmLabel}
+            {confirmLabel || t("comp.confirm_confirm")}
           </button>
         </div>
       </div>

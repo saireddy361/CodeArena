@@ -40,9 +40,12 @@ export default function LoginForm() {
       const response = await api.post("/auth/login", { email, password });
 
       localStorage.setItem("token", response.data.token);
+      localStorage.setItem("ca:ai:just-logged-in", "1"); // greeting bubble for the AI assistant
       localStorage.setItem("role", response.data.role);
       localStorage.setItem("fullName", response.data.fullName);
       localStorage.setItem("email", email);
+      if (response.data.avatarUrl) localStorage.setItem("avatarUrl", response.data.avatarUrl);
+      else localStorage.removeItem("avatarUrl");
 
       notify.success(t("messages.welcome_back"));
 
@@ -68,6 +71,10 @@ export default function LoginForm() {
   return (
     <>
       <div className="auth-brand">
+        <div className="auth-brand-pill">
+          <span className="auth-brand-dot" />
+          {t("auth.auth_eyebrow")}
+        </div>
         <h1 className="auth-title">{t("auth.welcome_back")}</h1>
         <p className="auth-sub">{t("auth.sign_in_subtitle")}</p>
       </div>

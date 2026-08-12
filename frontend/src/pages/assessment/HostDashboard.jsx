@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import Navbar from "../../components/Navbar";
 import Sidebar from "../../components/Sidebar";
 import ConfirmModal from "../../components/ConfirmModal";
@@ -10,6 +11,7 @@ import { notify } from "../../utils/notify";
 import "../../styles/assessment.css";
 
 export default function HostDashboard() {
+  const { t } = useTranslation();
   const { id } = useParams();
   const [detail, setDetail] = useState(null);
   const [emailInputs, setEmailInputs] = useState([""]);
@@ -34,7 +36,7 @@ export default function HostDashboard() {
 
   useEffect(() => {
     load().catch((e) =>
-      notify.error(e.response?.data?.message || "Failed to load dashboard")
+      notify.error(e.response?.data?.message || t("assessments:host_failed_load"))
     );
     api
       .get("/problems")
@@ -54,7 +56,7 @@ export default function HostDashboard() {
   const invite = async () => {
     const list = emailInputs.map((s) => s.trim()).filter(Boolean);
     if (!list.length) {
-      notify.error("Enter at least one email");
+      notify.error(t("assessments:host_enter_email"));
       return;
     }
     try {
@@ -62,12 +64,12 @@ export default function HostDashboard() {
       const res = await assessments.invite(id, { emails: list, sendEmail });
       const d = res.data?.data;
       notify.success(
-        `Invites: ${d?.created ?? 0} new, ${d?.emailed ?? 0} emailed`
+        t("assessments:host_invites_toast", { created: d?.created ?? 0, emailed: d?.emailed ?? 0 })
       );
       setEmailInputs([""]);
       load();
     } catch (e) {
-      notify.error(e.response?.data?.message || "Invite failed");
+      notify.error(e.response?.data?.message || t("assessments:host_invite_failed"));
     } finally {
       setInviting(false);
     }
@@ -92,7 +94,7 @@ export default function HostDashboard() {
       if (!text) return;
       const lines = text.split(/\r?\n/).filter(Boolean);
       if (lines.length < 2) {
-        notify.error("CSV must have a header row and at least one data row");
+        notify.error(t("assessments:host_csv_header"));
         return;
       }
       const header = lines[0].split(",").map((s) => s.trim().toLowerCase());
@@ -106,11 +108,11 @@ export default function HostDashboard() {
         if (candidate && candidate.includes("@")) emails.push(candidate);
       }
       if (!emails.length) {
-        notify.error("No valid emails found in CSV");
+        notify.error(t("assessments:host_csv_no_emails"));
         return;
       }
       setEmailInputs(emails);
-      notify.success(`Loaded ${emails.length} email(s) from CSV`);
+      notify.success(t("assessments:host_csv_loaded", { count: emails.length }));
     };
     reader.readAsText(file);
   };
@@ -122,10 +124,10 @@ export default function HostDashboard() {
         problemIds: ids,
         points: ids.map(() => 100),
       });
-      notify.success(`Added ${ids.length} problem(s)`);
+      notify.success(t("assessments:host_added_problems", { count: ids.length }));
       await load();
     } catch (e) {
-      notify.error(e.response?.data?.message || "Add failed");
+      notify.error(e.response?.data?.message || t("assessments:host_add_failed"));
       throw e;
     } finally {
       setBusy(false);
@@ -138,7 +140,7 @@ export default function HostDashboard() {
       await assessments.removeProblem(id, problemId);
       await load();
     } catch (e) {
-      notify.error(e.response?.data?.message || "Remove failed");
+      notify.error(e.response?.data?.message || t("assessments:host_remove_failed"));
       throw e;
     } finally {
       setBusy(false);
@@ -150,7 +152,7 @@ export default function HostDashboard() {
       await assessments.reorderProblems(id, problemIds);
       await load();
     } catch (e) {
-      notify.error(e.response?.data?.message || "Reorder failed");
+      notify.error(e.response?.data?.message || t("assessments:host_reorder_failed"));
     }
   };
 
@@ -190,10 +192,10 @@ export default function HostDashboard() {
           expectedOutput: t.expectedOutput || t.output || "",
         })),
       });
-      notify.success(`Custom problem "${problem.title}" added`);
+      notify.success(t("assessments:host_custom_added", { title: problem.title }));
       await load();
     } catch (e) {
-      notify.error(e.response?.data?.message || "Create failed");
+      notify.error(e.response?.data?.message || t("assessments:create_failed"));
       throw e;
     } finally {
       setBusy(false);
@@ -234,10 +236,10 @@ export default function HostDashboard() {
           expectedOutput: t.expectedOutput || t.output || "",
         })),
       });
-      notify.success("Custom problem updated");
+      notify.success(t("assessments:host_custom_updated"));
       await load();
     } catch (e) {
-      notify.error(e.response?.data?.message || "Update failed");
+      notify.error(e.response?.data?.message || t("assessments:host_update_failed"));
       throw e;
     } finally {
       setBusy(false);
@@ -252,10 +254,10 @@ export default function HostDashboard() {
   const end = async () => {
     try {
       await assessments.end(id);
-      notify.success("Assessment ended");
+      notify.success(t("assessments:ended_toast"));
       load();
     } catch (e) {
-      notify.error(e.response?.data?.message || "Could not end");
+      notify.error(e.response?.data?.message || t("assessments:host_could_not_end"));
     }
   };
 
@@ -358,26 +360,26 @@ export default function HostDashboard() {
                   to={`/assessments/${id}/problems`}
                   className="btn btn-outline-secondary btn-sm"
                 >
-                  Manage problems
+                  {t("assessments:host_manage_problems")}
                 </Link>
                 <Link
                   to={`/assessments/${id}/results`}
                   className="btn btn-primary btn-sm"
                 >
-                  Results
+                  {t("assessments:host_results")}
                 </Link>
                 <Link
                   to={`/assessments/join/${info.publicCode}`}
                   className="btn btn-outline-secondary btn-sm"
                 >
-                  Join link
+                  {t("assessments:join_link_label")}
                 </Link>
                 <button
                   type="button"
                   className="btn btn-outline-secondary btn-sm"
                   onClick={exportCsv}
                 >
-                  Export CSV
+                  {t("assessments:host_export_csv")}
                 </button>
                 {info.status !== "COMPLETED" && (
                   <button
@@ -385,7 +387,7 @@ export default function HostDashboard() {
                     className="btn btn-danger btn-sm"
                     onClick={() => setShowEndModal(true)}
                   >
-                    End assessment
+                    {t("assessments:host_end_assessment")}
                   </button>
                 )}
               </div>
@@ -396,69 +398,69 @@ export default function HostDashboard() {
               <div className="asmt-stat">
                 <div className="asmt-stat-icon">👥</div>
                 <strong>{stats?.invited ?? 0}</strong>
-                <span>Invited</span>
+                <span>{t("assessments:stat_invited")}</span>
               </div>
               <div className="asmt-stat">
                 <div className="asmt-stat-icon">✅</div>
                 <strong>{stats?.registered ?? 0}</strong>
-                <span>Registered</span>
+                <span>{t("assessments:stat_registered")}</span>
               </div>
               <div className="asmt-stat">
                 <div className="asmt-stat-icon">⏳</div>
                 <strong>{stats?.waiting ?? 0}</strong>
-                <span>Waiting</span>
+                <span>{t("assessments:stat_waiting")}</span>
               </div>
               <div className="asmt-stat">
                 <div className="asmt-stat-icon">📝</div>
                 <strong>{stats?.inProgress ?? 0}</strong>
-                <span>In progress</span>
+                <span>{t("assessments:stat_in_progress")}</span>
               </div>
               <div className="asmt-stat">
                 <div className="asmt-stat-icon">📤</div>
                 <strong>{stats?.submitted ?? 0}</strong>
-                <span>Submitted</span>
+                <span>{t("assessments:stat_submitted")}</span>
               </div>
               <div className="asmt-stat">
                 <div className="asmt-stat-icon">🚫</div>
                 <strong>{stats?.disqualified ?? 0}</strong>
-                <span>Disqualified</span>
+                <span>{t("assessments:stat_disqualified")}</span>
               </div>
               <div className="asmt-stat">
                 <div className="asmt-stat-icon">📊</div>
                 <strong>{stats?.totalSubmissions ?? 0}</strong>
-                <span>Submissions</span>
+                <span>{t("assessments:stat_submissions")}</span>
               </div>
               <div className="asmt-stat">
                 <div className="asmt-stat-icon">⚠️</div>
                 <strong>{stats?.totalViolations ?? 0}</strong>
-                <span>Violations</span>
+                <span>{t("assessments:stat_violations")}</span>
               </div>
             </div>
 
           <section className="asmt-form-section asmt-invite-section" style={{ marginBottom: 18 }}>
-            <h2><span className="asmt-section-icon">📧</span>Invite participants</h2>
+            <h2><span className="asmt-section-icon">📧</span>{t("assessments:host_invite_title")}</h2>
             <p className="text-muted" style={{ marginTop: 0, fontSize: 14 }}>
-              Each email gets a unique secret code. Codes are never shared across candidates.
+              {t("assessments:host_invite_desc")}
             </p>
             {emailInputs.map((email, i) => (
               <div key={i} className="asmt-invite-email-row">
                 <input
                   className="form-control"
                   type="email"
-                  placeholder={`Email ${i + 1}`}
+                  placeholder={t("assessments:host_email_placeholder", { count: i + 1 })}
                   value={email}
                   onChange={(e) => updateEmail(i, e.target.value)}
                 />
                 {emailInputs.length > 1 && (
-                  <button type="button" className="btn-remove" onClick={() => removeEmail(i)} title="Remove">×</button>
+                  <button type="button" className="btn-remove" onClick={() => removeEmail(i)} title={t("assessments:remove_label")}>×</button>
                 )}
               </div>
             ))}
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
               <button type="button" className="btn btn-outline-secondary btn-sm" onClick={addEmailRow}>
-                + Add another
+                {t("assessments:host_add_another")}
               </button>
-              <span style={{ color: "var(--text-muted)", fontSize: "var(--text-xs)" }}>or</span>
+              <span style={{ color: "var(--text-muted)", fontSize: "var(--text-xs)" }}>{t("assessments:host_or")}</span>
               <input
                 type="file"
                 accept=".csv"
@@ -467,7 +469,7 @@ export default function HostDashboard() {
                 onChange={(e) => { handleCsvUpload(e.target.files?.[0]); e.target.value = ""; }}
               />
               <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => document.getElementById("csv-upload").click()}>
-                📄 Upload CSV
+                {t("assessments:host_upload_csv")}
               </button>
             </div>
             <label style={{ display: "flex", gap: 8, marginTop: 12, fontSize: 14, alignItems: "center" }}>
@@ -476,7 +478,7 @@ export default function HostDashboard() {
                 checked={sendEmail}
                 onChange={(e) => setSendEmail(e.target.checked)}
               />
-              Send invitation emails (org, window, duration, join link, secret code)
+              {t("assessments:host_send_emails_label")}
             </label>
             <button
               type="button"
@@ -485,7 +487,7 @@ export default function HostDashboard() {
               onClick={invite}
               disabled={inviting}
             >
-              {inviting ? "Sending…" : "Generate invites"}
+              {inviting ? t("assessments:host_sending") : t("assessments:host_generate_invites")}
             </button>
 
             {(detail.invitations || []).length > 0 && (
@@ -493,10 +495,10 @@ export default function HostDashboard() {
                 <table className="asmt-table">
                   <thead>
                     <tr>
-                      <th>Email</th>
-                      <th>Secret code</th>
-                      <th>Emailed</th>
-                      <th>Used</th>
+                      <th>{t("assessments:host_col_email")}</th>
+                      <th>{t("assessments:host_col_secret_code")}</th>
+                      <th>{t("assessments:host_col_emailed")}</th>
+                      <th>{t("assessments:host_col_used")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -506,8 +508,8 @@ export default function HostDashboard() {
                         <td>
                           <code>{inv.secretCode}</code>
                         </td>
-                        <td>{inv.emailSent ? "Yes" : "No"}</td>
-                        <td>{inv.used ? "Yes" : "No"}</td>
+                        <td>{inv.emailSent ? t("assessments:host_yes") : t("assessments:host_no")}</td>
+                        <td>{inv.used ? t("assessments:host_yes") : t("assessments:host_no")}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -533,19 +535,19 @@ export default function HostDashboard() {
           </section>
 
           <section className="asmt-form-section" style={{ marginBottom: 18 }}>
-            <h2>Participants</h2>
+            <h2>{t("assessments:host_participants")}</h2>
             <div className="asmt-table-wrap">
               <table className="asmt-table">
                 <thead>
                   <tr>
                     <th>#</th>
-                    <th>Name</th>
-                    <th>Email</th>
-                    <th>Status</th>
-                    <th>Score</th>
-                    <th>Solved</th>
-                    <th>Violations</th>
-                    <th>Reason</th>
+                    <th>{t("assessments:host_col_name")}</th>
+                    <th>{t("assessments:host_col_email")}</th>
+                    <th>{t("assessments:host_col_status")}</th>
+                    <th>{t("assessments:host_col_score")}</th>
+                    <th>{t("assessments:host_col_solved")}</th>
+                    <th>{t("assessments:host_col_violations")}</th>
+                    <th>{t("assessments:host_col_reason")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -573,8 +575,8 @@ export default function HostDashboard() {
                       <td colSpan={8}>
                         <div className="asmt-empty">
                           <div className="asmt-empty-icon">👥</div>
-                          <h3 className="asmt-empty-title">No participants yet</h3>
-                          <p className="asmt-empty-text">Invite candidates above to get started.</p>
+                          <h3 className="asmt-empty-title">{t("assessments:host_no_participants")}</h3>
+                          <p className="asmt-empty-text">{t("assessments:host_no_participants_sub")}</p>
                         </div>
                       </td>
                     </tr>
@@ -585,22 +587,21 @@ export default function HostDashboard() {
           </section>
 
           <section className="asmt-form-section" style={{ marginBottom: 18 }}>
-            <h2>Live leaderboard</h2>
+            <h2>{t("assessments:host_live_leaderboard")}</h2>
             <p className="text-muted" style={{ marginTop: 0, fontSize: 14 }}>
-              Ranked by score → acceptance % → runtime → submission time. Hosts
-              monitor only — you cannot participate.
+              {t("assessments:host_lb_desc")}
             </p>
             <div className="asmt-table-wrap">
               <table className="asmt-table">
                 <thead>
                   <tr>
-                    <th>Rank</th>
-                    <th>Name</th>
-                    <th>Score</th>
-                    <th>Solved</th>
-                    <th>Accept %</th>
-                    <th>Runtime</th>
-                    <th>Status</th>
+                    <th>{t("assessments:host_col_rank")}</th>
+                    <th>{t("assessments:host_col_name")}</th>
+                    <th>{t("assessments:host_col_score")}</th>
+                    <th>{t("assessments:host_col_solved")}</th>
+                    <th>{t("assessments:host_acceptance_pct")}</th>
+                    <th>{t("assessments:host_col_runtime")}</th>
+                    <th>{t("assessments:host_col_status")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -632,8 +633,8 @@ export default function HostDashboard() {
                       <td colSpan={7}>
                         <div className="asmt-empty">
                           <div className="asmt-empty-icon">🏆</div>
-                          <h3 className="asmt-empty-title">Leaderboard empty</h3>
-                          <p className="asmt-empty-text">Waiting for participants to submit solutions.</p>
+                          <h3 className="asmt-empty-title">{t("assessments:host_lb_empty")}</h3>
+                          <p className="asmt-empty-text">{t("assessments:host_lb_empty_sub")}</p>
                         </div>
                       </td>
                     </tr>
@@ -645,16 +646,16 @@ export default function HostDashboard() {
 
           {winners.length > 0 && (
             <section className="asmt-form-section">
-              <h2>Winners</h2>
+              <h2>{t("assessments:host_winners")}</h2>
               <div className="asmt-table-wrap">
                 <table className="asmt-table">
                   <thead>
                     <tr>
-                      <th>Medal</th>
-                      <th>Rank</th>
-                      <th>Name</th>
-                      <th>Score</th>
-                      <th>Acceptance %</th>
+                      <th>{t("assessments:host_medal")}</th>
+                      <th>{t("assessments:host_col_rank")}</th>
+                      <th>{t("assessments:host_col_name")}</th>
+                      <th>{t("assessments:host_col_score")}</th>
+                      <th>{t("assessments:host_acceptance_pct")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -685,9 +686,9 @@ export default function HostDashboard() {
       </div>
       <ConfirmModal
         show={showEndModal}
-        title="End assessment"
-        message="End this assessment for everyone? This cannot be undone."
-        confirmLabel="End assessment"
+        title={t("assessments:host_end_assessment")}
+        message={t("assessments:host_end_modal_message")}
+        confirmLabel={t("assessments:host_end_assessment")}
         confirmVariant="danger"
         onConfirm={() => {
           setShowEndModal(false);

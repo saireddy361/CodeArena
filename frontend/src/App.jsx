@@ -12,14 +12,18 @@ import SkillPathDetail from "./pages/SkillPathDetail";
 import VerifyCertificate from "./pages/VerifyCertificate";
 import CertificatePreview from "./pages/CertificatePreview";
 import ForgotPassword from "./pages/ForgotPassword";
+import LanguageSettings from "./pages/LanguageSettings";
 import AdminDashboard from "./pages/AdminDashboard";
 import ManageProblems from "./pages/ManageProblems";
 import ManageUsers from "./pages/ManageUsers";
 import ManageSubmissions from "./pages/ManageSubmissions";
+import AdminSupport from "./pages/AdminSupport";
 import AdminCertifications from "./pages/AdminCertifications";
 import AdminCertificationAnalytics from "./pages/AdminCertificationAnalytics";
 import AdminCertificateAssets from "./pages/AdminCertificateAssets";
 import Sandbox from "./pages/Sandbox";
+import SupportCenter from "./pages/SupportCenter";
+import Calendar from "./pages/Calendar";
 import Assessments from "./pages/assessment/Assessments";
 import CreateAssessment from "./pages/assessment/CreateAssessment";
 import HostDashboard from "./pages/assessment/HostDashboard";
@@ -30,14 +34,18 @@ import AssessmentResults from "./pages/assessment/AssessmentResults";
 import ResultsDashboard from "./pages/assessment/ResultsDashboard";
 import ManageAssessmentProblems from "./pages/assessment/ManageAssessmentProblems";
 import ProtectedRoute from "./components/ProtectedRoute";
+import AiAssistant from "./components/AiAssistant";
+import ReminderWatcher from "./components/ReminderWatcher";
 
 function App() {
   return (
-    <Routes>
+    <>
+      <Routes>
       <Route path="/" element={<Landing />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/settings/language" element={<LanguageSettings />} />
       <Route path="/verify/:certificateId" element={<VerifyCertificate />} />
 
       {/* Guest assessment flow — no CodeArena account */}
@@ -144,6 +152,22 @@ function App() {
         }
       />
       <Route
+        path="/support"
+        element={
+          <ProtectedRoute>
+            <SupportCenter />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/calendar"
+        element={
+          <ProtectedRoute>
+            <Calendar />
+          </ProtectedRoute>
+        }
+      />
+      <Route
         path="/skill-path/:pathName"
         element={
           <ProtectedRoute>
@@ -201,6 +225,14 @@ function App() {
         }
       />
       <Route
+        path="/admin/support"
+        element={
+          <ProtectedRoute role="ADMIN">
+            <AdminSupport />
+          </ProtectedRoute>
+        }
+      />
+      <Route
         path="/admin/certifications/analytics"
         element={
           <ProtectedRoute role="ADMIN">
@@ -216,7 +248,12 @@ function App() {
           </ProtectedRoute>
         }
       />
-    </Routes>
+      </Routes>
+      {/* Floating AI Assistant — visible on all authenticated pages */}
+      <AiAssistant />
+      {/* Global calendar reminder toasts (bell notifications come from the backend scheduler) */}
+      <ReminderWatcher />
+    </>
   );
 }
 

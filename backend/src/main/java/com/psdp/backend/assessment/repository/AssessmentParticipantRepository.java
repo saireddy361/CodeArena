@@ -22,6 +22,9 @@ public interface AssessmentParticipantRepository extends JpaRepository<Assessmen
 
     long countByAssessmentId(Long assessmentId);
 
+    @Query("SELECT p.assessment.name, COUNT(p) FROM AssessmentParticipant p GROUP BY p.assessment.name ORDER BY COUNT(p) DESC")
+    List<Object[]> countParticipantsByAssessmentName();
+
     long countByAssessmentIdAndStatus(Long assessmentId, ParticipantStatus status);
 
     List<AssessmentParticipant> findByAssessmentIdAndStatusIn(Long assessmentId, List<ParticipantStatus> statuses);

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import Editor from "@monaco-editor/react";
 import {
   FaClock,
@@ -233,6 +234,7 @@ function useAppTheme() {
  * Run → prompt appears in the terminal → type values there → sum shows in same box.
  */
 export default function Sandbox() {
+  const { t } = useTranslation();
   const monacoTheme = useAppTheme();
   const terminalInputRef = useRef(null);
   const transcriptRef = useRef(null);
@@ -242,7 +244,7 @@ export default function Sandbox() {
   const [programs, setPrograms] = useState([]);
   const [loadingList, setLoadingList] = useState(true);
   const [activeId, setActiveId] = useState(null);
-  const [title, setTitle] = useState("Untitled");
+  const [title, setTitle] = useState(t("problems.sandbox_untitled", { ns: "problems" }));
   const [language, setLanguage] = useState("Python");
   const [code, setCode] = useState(TEMPLATES.Python);
   /** last stdin used for save only */
@@ -270,11 +272,11 @@ export default function Sandbox() {
       const res = await api.get("/sandbox");
       setPrograms(res.data?.data || []);
     } catch (err) {
-      notify.error(err.response?.data?.message || "Could not load saved programs");
+      notify.error(err.response?.data?.message || t("problems.sandbox_load_failed", { ns: "problems" }));
     } finally {
       setLoadingList(false);
     }
-  }, []);
+  }, [t]);
 
   // Load list when panel is opened (and after save while open)
   useEffect(() => {
@@ -311,9 +313,9 @@ export default function Sandbox() {
   }, [transcript, phase]);
 
   const dirtyHint = useMemo(() => {
-    if (!activeId) return { label: "Unsaved draft", cls: "is-draft" };
-    return { label: "Saved in account", cls: "is-saved" };
-  }, [activeId]);
+    if (!activeId) return { label: t("problems.sandbox_unsaved_draft", { ns: "problems" }), cls: "is-draft" };
+    return { label: t("problems.sandbox_saved_account", { ns: "problems" }), cls: "is-saved" };
+  }, [activeId, t]);
 
   const fileName = useMemo(
     () => safeDownloadName(title || "main", language),
@@ -332,7 +334,7 @@ export default function Sandbox() {
 
   const newDraft = () => {
     setActiveId(null);
-    setTitle("Untitled");
+    setTitle(t("problems.sandbox_untitled", { ns: "problems" }));
     setLanguage("Python");
     setCode(TEMPLATES.Python);
     resetIo();
@@ -340,7 +342,7 @@ export default function Sandbox() {
 
   const openProgram = (p) => {
     setActiveId(p.id);
-    setTitle(p.title || "Untitled");
+    setTitle(p.title || t("problems.sandbox_untitled", { ns: "problems" }));
     setLanguage(p.language || "Python");
     setCode(p.sourceCode || "");
     setLastStdin(p.stdin || "");
@@ -387,7 +389,7 @@ export default function Sandbox() {
 
         // Optimistic live view: prompt + what they typed
         setTranscript(
-          formatInteractiveSession(prompt, typed, "", "") || "Running…\n"
+          formatInteractiveSession(prompt, typed, "", "") || t("problems.sandbox_running", { ns: "problems" }) + "\n"
         );
 
         const data = await callJudge(userInput || "");
@@ -400,7 +402,7 @@ export default function Sandbox() {
           err
         );
 
-        setTranscript(session || "(no output)\n");
+        setTranscript(session || t("problems.sandbox_no_output", { ns: "problems" }) + "\n");
         setIsError(!!err && !programNeedsInput(err, data.statusDescription));
         setRunMeta({
           time: data.time,
@@ -415,15 +417,15 @@ export default function Sandbox() {
         setTranscript(
           err.response?.data?.message ||
             err.message ||
-            "Failed to run code. Is the backend / Judge0 available?"
+            t("problems.sandbox_run_failed_msg", { ns: "problems" })
         );
-        notify.error("Run failed");
+        notify.error(t("problems.sandbox_run_failed", { ns: "problems" }));
         setPhase("idle");
         capturedPromptRef.current = "";
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [code, language, running]
+    [code, language, running, t]
   );
 
   /**
@@ -434,7 +436,7 @@ export default function Sandbox() {
    */
   const runCode = useCallback(async () => {
     if (!code.trim()) {
-      notify.error("Write some code first");
+      notify.error(t("problems.sandbox_write_code", { ns: "problems" }));
       return;
     }
     if (running) return;
@@ -450,7 +452,7 @@ export default function Sandbox() {
       setIsError(false);
       setRunMeta(null);
       setTerminalInput("");
-      setTranscript("Running…\n");
+      setTranscript(t("problems.sandbox_running", { ns: "problems" }) + "\n");
       capturedPromptRef.current = "";
 
       const data = await callJudge("");
@@ -465,7 +467,7 @@ export default function Sandbox() {
           text = (text ? text.replace(/\s*$/, "") + "\n" : "") + err;
         }
         if (text && !text.endsWith("\n")) text += "\n";
-        setTranscript(text || "(no output)\n");
+        setTranscript(text || t("problems.sandbox_no_output", { ns: "problems" }) + "\n");
         setIsError(!!err);
         setRunMeta({
           time: data.time,
@@ -489,20 +491,20 @@ export default function Sandbox() {
       setTranscript(
         err.response?.data?.message ||
           err.message ||
-          "Failed to run code. Is the backend / Judge0 available?"
+          t("problems.sandbox_run_failed_msg", { ns: "problems" })
       );
-      notify.error("Run failed");
+      notify.error(t("problems.sandbox_run_failed", { ns: "problems" }));
       setPhase("idle");
     }
-  }, [code, finishWithInput, phase, running, terminalInput]);
+  }, [code, finishWithInput, phase, running, terminalInput, t]);
 
   const saveProgram = useCallback(async () => {
     if (!code.trim()) {
-      notify.error("Nothing to save");
+      notify.error(t("problems.sandbox_nothing_to_save", { ns: "problems" }));
       return;
     }
     const body = {
-      title: title.trim() || "Untitled",
+      title: title.trim() || t("problems.sandbox_untitled", { ns: "problems" }),
       language,
       sourceCode: code,
       stdin: lastStdin || "",
@@ -512,7 +514,7 @@ export default function Sandbox() {
       if (activeId) {
         const res = await api.put(`/sandbox/${activeId}`, body);
         const saved = res.data?.data;
-        notify.success("Program updated");
+        notify.success(t("problems.sandbox_updated", { ns: "problems" }));
         if (saved) {
           setActiveId(saved.id);
           setTitle(saved.title);
@@ -520,7 +522,7 @@ export default function Sandbox() {
       } else {
         const res = await api.post("/sandbox", body);
         const saved = res.data?.data;
-        notify.success("Program saved to your account");
+        notify.success(t("problems.sandbox_saved", { ns: "problems" }));
         if (saved) {
           setActiveId(saved.id);
           setTitle(saved.title);
@@ -528,11 +530,11 @@ export default function Sandbox() {
       }
       await loadPrograms();
     } catch (err) {
-      notify.error(err.response?.data?.message || "Save failed");
+      notify.error(err.response?.data?.message || t("problems.sandbox_save_failed", { ns: "problems" }));
     } finally {
       setSaving(false);
     }
-  }, [activeId, code, language, lastStdin, loadPrograms, title]);
+  }, [activeId, code, language, lastStdin, loadPrograms, title, t]);
 
   useEffect(() => {
     const onKey = (e) => {
@@ -564,7 +566,7 @@ export default function Sandbox() {
 
   const requestDelete = (p, e) => {
     e?.stopPropagation?.();
-    setDeleteTarget({ id: p.id, title: p.title || "this program" });
+    setDeleteTarget({ id: p.id, title: p.title || t("problems.sandbox_this_program", { ns: "problems" }) });
   };
 
   const cancelDelete = () => {
@@ -576,12 +578,12 @@ export default function Sandbox() {
     try {
       setDeleting(true);
       await api.delete(`/sandbox/${deleteTarget.id}`);
-      notify.success("Program deleted");
+      notify.success(t("problems.sandbox_deleted", { ns: "problems" }));
       if (activeId === deleteTarget.id) newDraft();
       setDeleteTarget(null);
       await loadPrograms();
     } catch (err) {
-      notify.error(err.response?.data?.message || "Delete failed");
+      notify.error(err.response?.data?.message || t("problems.sandbox_delete_failed", { ns: "problems" }));
     } finally {
       setDeleting(false);
     }
@@ -589,11 +591,11 @@ export default function Sandbox() {
 
   const downloadCurrent = () => {
     if (!code.trim()) {
-      notify.error("Nothing to download");
+      notify.error(t("problems.sandbox_nothing_to_download", { ns: "problems" }));
       return;
     }
     downloadBlob(safeDownloadName(title, language), code);
-    notify.success("Download started");
+    notify.success(t("problems.sandbox_download_started", { ns: "problems" }));
   };
 
   const downloadSaved = async (p, e) => {
@@ -635,10 +637,9 @@ export default function Sandbox() {
             <FaTerminal />
           </div>
           <div>
-            <h1>Online Compiler</h1>
+            <h1>{t("problems.sandbox_title", { ns: "problems" })}</h1>
             <p>
-              Run → answer prompts in the terminal → see results. No separate stdin
-              box.
+              {t("problems.sandbox_subtitle", { ns: "problems" })}
             </p>
           </div>
         </div>
@@ -649,7 +650,7 @@ export default function Sandbox() {
             onClick={newDraft}
           >
             <FaPlus aria-hidden />
-            <span className="btn-label">New</span>
+            <span className="btn-label">{t("problems.sandbox_new", { ns: "problems" })}</span>
           </button>
           <button
             type="button"
@@ -657,7 +658,7 @@ export default function Sandbox() {
             onClick={downloadCurrent}
           >
             <FaDownload aria-hidden />
-            <span className="btn-label">Download</span>
+            <span className="btn-label">{t("problems.sandbox_download", { ns: "problems" })}</span>
           </button>
           <button
             type="button"
@@ -667,7 +668,7 @@ export default function Sandbox() {
           >
             <FaSave aria-hidden />
             <span className="btn-label">
-              {saving ? "Saving…" : activeId ? "Update" : "Save"}
+              {saving ? t("problems.sandbox_saving", { ns: "problems" }) : activeId ? t("problems.sandbox_update", { ns: "problems" }) : t("problems.sandbox_save", { ns: "problems" })}
             </span>
           </button>
           <button
@@ -677,7 +678,7 @@ export default function Sandbox() {
             }`}
             onClick={toggleSavedPanel}
             title={
-              showSavedPanel ? "Hide saved programs" : "Show saved programs"
+              showSavedPanel ? t("problems.sandbox_hide_saved", { ns: "problems" }) : t("problems.sandbox_show_saved", { ns: "problems" })
             }
             aria-pressed={showSavedPanel}
           >
@@ -687,17 +688,17 @@ export default function Sandbox() {
               <FaFolder aria-hidden />
             )}
             <span className="btn-label">
-              Saved{programs.length > 0 ? ` (${programs.length})` : ""}
+              {t("problems.sandbox_saved_label", { ns: "problems" })}{programs.length > 0 ? ` (${programs.length})` : ""}
             </span>
           </button>
           <button
             type="button"
             className="btn btn-outline-secondary btn-sm"
             onClick={toggleMaximize}
-            title={maximized ? "Exit maximize (Esc)" : "Maximize"}
+            title={maximized ? t("problems.sandbox_exit_maximize_esc", { ns: "problems" }) : t("problems.sandbox_maximize", { ns: "problems" })}
           >
             {maximized ? <FaCompress aria-hidden /> : <FaExpand aria-hidden />}
-            <span className="btn-label">{maximized ? "Exit" : "Maximize"}</span>
+            <span className="btn-label">{maximized ? t("problems.sandbox_exit", { ns: "problems" }) : t("problems.sandbox_maximize", { ns: "problems" })}</span>
           </button>
           <button
             type="button"
@@ -706,17 +707,17 @@ export default function Sandbox() {
             disabled={running}
             title={
               awaitingInput
-                ? "Submit values typed in the terminal"
-                : "Run program (Ctrl+Enter)"
+                ? t("problems.sandbox_submit_values", { ns: "problems" })
+                : t("problems.sandbox_run_program", { ns: "problems" })
             }
           >
             <FaPlay aria-hidden />
             <span className="btn-label">
               {running
-                ? "Running…"
+                ? t("problems.sandbox_running", { ns: "problems" })
                 : awaitingInput
-                ? "Submit input"
-                : "Run"}
+                ? t("problems.sandbox_submit_input", { ns: "problems" })
+                : t("problems.sandbox_run", { ns: "problems" })}
             </span>
           </button>
         </div>
@@ -726,19 +727,19 @@ export default function Sandbox() {
         className={`sandbox-layout ${showSavedPanel ? "saved-open" : "saved-closed"}`}
       >
         {showSavedPanel && (
-          <aside className="sandbox-sidebar-panel" aria-label="Saved programs">
+          <aside className="sandbox-sidebar-panel" aria-label={t("problems.sandbox_saved_programs", { ns: "problems" })}>
             <div className="sandbox-sidebar-head">
               <h3>
                 <FaFileCode aria-hidden />
-                Saved programs
+                {t("problems.sandbox_saved_programs", { ns: "problems" })}
               </h3>
               <div className="sandbox-sidebar-head-actions">
                 <span className="sandbox-status-pill">{programs.length}</span>
                 <button
                   type="button"
                   className="sandbox-icon-btn"
-                  title="Hide saved programs"
-                  aria-label="Hide saved programs"
+                  title={t("problems.sandbox_hide_saved", { ns: "problems" })}
+                  aria-label={t("problems.sandbox_hide_saved", { ns: "problems" })}
                   onClick={() => setShowSavedPanel(false)}
                 >
                   <FaTimes />
@@ -746,15 +747,15 @@ export default function Sandbox() {
               </div>
             </div>
             {loadingList ? (
-              <p className="sandbox-empty-list">Loading your programs…</p>
+              <p className="sandbox-empty-list">{t("problems.sandbox_loading", { ns: "problems" })}</p>
             ) : programs.length === 0 ? (
               <div className="sandbox-empty-list">
                 <div className="sandbox-empty-icon" aria-hidden>
                   <FaCode />
                 </div>
-                No saved programs yet.
+                {t("problems.sandbox_no_programs", { ns: "problems" })}
                 <br />
-                Write code and click <strong>Save</strong>.
+                {t("problems.sandbox_write_click", { ns: "problems" })} <strong>{t("problems.sandbox_save", { ns: "problems" })}</strong>.
               </div>
             ) : (
               <ul className="sandbox-program-list">
@@ -787,8 +788,8 @@ export default function Sandbox() {
                       <button
                         type="button"
                         className="sandbox-icon-btn sandbox-icon-btn-save"
-                        title="Download"
-                        aria-label={`Download ${p.title}`}
+                        title={t("problems.sandbox_download", { ns: "problems" })}
+                        aria-label={t("problems.sandbox_download_aria", { ns: "problems", title: p.title })}
                         onClick={(e) => downloadSaved(p, e)}
                       >
                         <FaDownload />
@@ -796,8 +797,8 @@ export default function Sandbox() {
                       <button
                         type="button"
                         className="sandbox-icon-btn sandbox-icon-btn-delete"
-                        title="Delete"
-                        aria-label={`Delete ${p.title}`}
+                        title={t("problems.sandbox_delete", { ns: "problems" })}
+                        aria-label={t("problems.sandbox_delete_aria", { ns: "problems", title: p.title })}
                         onClick={(e) => requestDelete(p, e)}
                       >
                         <FaTrash />
@@ -814,17 +815,17 @@ export default function Sandbox() {
           <div className="sandbox-toolbar">
             <div className="sandbox-toolbar-fields">
               <label>
-                Title
+                {t("problems.sandbox_title_label", { ns: "problems" })}
                 <input
                   type="text"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   maxLength={120}
-                  placeholder="Program name"
+                  placeholder={t("problems.sandbox_program_name", { ns: "problems" })}
                 />
               </label>
               <label>
-                Language
+                {t("problems.sandbox_language", { ns: "problems" })}
                 <select
                   value={language}
                   onChange={(e) => onLanguageChange(e.target.value)}
@@ -849,16 +850,16 @@ export default function Sandbox() {
               >
                 <FaPlay aria-hidden />
                 {running
-                  ? "Running…"
+                  ? t("problems.sandbox_running", { ns: "problems" })
                   : awaitingInput
-                  ? "Submit input"
-                  : "Run"}
+                  ? t("problems.sandbox_submit_input", { ns: "problems" })
+                  : t("problems.sandbox_run", { ns: "problems" })}
               </button>
               <button
                 type="button"
                 className={`sandbox-tool-btn ${maximized ? "is-active" : ""}`}
                 onClick={toggleMaximize}
-                title={maximized ? "Exit maximize" : "Maximize"}
+                title={maximized ? t("problems.sandbox_exit_maximize", { ns: "problems" }) : t("problems.sandbox_maximize", { ns: "problems" })}
               >
                 {maximized ? <FaCompress /> : <FaExpand />}
               </button>
@@ -873,7 +874,7 @@ export default function Sandbox() {
             </div>
             <span className="sandbox-editor-filename">{fileName}</span>
             <span className="sandbox-editor-hint">
-              Run → type answers in terminal → Enter
+              {t("problems.sandbox_editor_hint", { ns: "problems" })}
             </span>
           </div>
 
@@ -885,7 +886,7 @@ export default function Sandbox() {
               theme={monacoTheme}
               value={code}
               onChange={(v) => setCode(v ?? "")}
-              loading={<div className="sandbox-editor-loading">Loading editor…</div>}
+              loading={<div className="sandbox-editor-loading">{t("problems.sandbox_loading_editor", { ns: "problems" })}</div>}
               options={{
                 fontSize: 14,
                 fontFamily: "'JetBrains Mono', 'Fira Code', Consolas, monospace",
@@ -917,16 +918,16 @@ export default function Sandbox() {
           <div className="sandbox-terminal">
             <div className="sandbox-io-head">
               <span>
-                <FaTerminal aria-hidden /> Terminal
+                <FaTerminal aria-hidden /> {t("problems.sandbox_terminal", { ns: "problems" })}
               </span>
               <div className="sandbox-console-head-right">
                 {awaitingInput && (
                   <span className="sandbox-status-pill is-draft">
-                    Type input below
+                    {t("problems.sandbox_type_input", { ns: "problems" })}
                   </span>
                 )}
                 {running && (
-                  <span className="sandbox-status-pill">Running…</span>
+                  <span className="sandbox-status-pill">{t("problems.sandbox_running", { ns: "problems" })}</span>
                 )}
                 {!running && runMeta?.status && (
                   <span
@@ -961,14 +962,13 @@ export default function Sandbox() {
                   onClick={resetIo}
                   disabled={!transcript && phase === "idle"}
                 >
-                  Clear
+                  {t("problems.sandbox_clear", { ns: "problems" })}
                 </button>
               </div>
             </div>
 
             <pre ref={transcriptRef} className={transcriptClass}>
-              {transcript ||
-                "Click Run. When you see a prompt (e.g. “Enter a and b values”), type your numbers here and press Enter.\n\nExample session:\nEnter a and b values \n4\n5\nsum  9\n"}
+              {transcript || t("problems.sandbox_terminal_hint", { ns: "problems" })}
             </pre>
 
             <div
@@ -989,11 +989,11 @@ export default function Sandbox() {
                 rows={2}
                 placeholder={
                   awaitingInput
-                    ? "Type a and b (e.g. 4 then 5 on two lines), then Enter…"
-                    : "Click Run first — then type program input here…"
+                    ? t("problems.sandbox_input_placeholder", { ns: "problems" })
+                    : t("problems.sandbox_run_first_placeholder", { ns: "problems" })
                 }
                 spellCheck={false}
-                aria-label="Terminal input"
+                aria-label={t("problems.sandbox_terminal_input_aria", { ns: "problems" })}
               />
               <button
                 type="button"
@@ -1003,10 +1003,10 @@ export default function Sandbox() {
                   else runCode();
                 }}
                 disabled={running}
-                title={awaitingInput ? "Submit input" : "Run"}
+                title={awaitingInput ? t("problems.sandbox_submit_input", { ns: "problems" }) : t("problems.sandbox_run", { ns: "problems" })}
               >
                 <FaPaperPlane aria-hidden />
-                <span>{awaitingInput ? "Enter" : "Run"}</span>
+                <span>{awaitingInput ? t("problems.sandbox_enter", { ns: "problems" }) : t("problems.sandbox_run", { ns: "problems" })}</span>
               </button>
             </div>
           </div>
@@ -1029,14 +1029,14 @@ export default function Sandbox() {
 
       <ConfirmModal
         show={!!deleteTarget}
-        title="Delete program?"
+        title={t("problems.sandbox_delete_title", { ns: "problems" })}
         message={
           deleteTarget
-            ? `“${deleteTarget.title}” will be permanently removed from your account. This cannot be undone.`
+            ? t("problems.sandbox_delete_msg", { ns: "problems", title: deleteTarget.title })
             : ""
         }
-        confirmLabel={deleting ? "Deleting…" : "Delete"}
-        cancelLabel="Keep"
+        confirmLabel={deleting ? t("problems.sandbox_deleting", { ns: "problems" }) : t("problems.sandbox_delete", { ns: "problems" })}
+        cancelLabel={t("problems.sandbox_keep", { ns: "problems" })}
         confirmVariant="danger"
         onConfirm={confirmDelete}
         onCancel={cancelDelete}

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import Logo from "../../components/Logo";
 import ThemeToggle from "../../components/ThemeToggle";
 import {
@@ -11,29 +12,21 @@ import { notify } from "../../utils/notify";
 import "../../styles/assessment.css";
 
 const STEPS = [
-  "Welcome",
-  "Details",
-  "Verify",
-  "System",
-  "Network",
-  "Camera",
-  "Instructions",
-  "Rules",
-  "Ready",
+  "join_step_welcome",
+  "join_step_details",
+  "join_step_verify",
+  "join_step_system",
+  "join_step_network",
+  "join_step_camera",
+  "join_step_instructions",
+  "join_step_rules",
+  "join_step_ready",
 ];
 
-const DEFAULT_RULES = `No tab switching
-No browser refresh
-No multiple windows
-No copy paste
-No developer tools
-Timer cannot be paused
-Second violation submits assessment automatically`;
-
-function runSystemChecks() {
+function runSystemChecks(t) {
   const warnings = [];
   const online = typeof navigator !== "undefined" ? navigator.onLine : true;
-  if (!online) warnings.push("You appear offline");
+  if (!online) warnings.push(t("assessments:join_warn_offline"));
 
   const fullscreenSupported =
     typeof document !== "undefined" &&
@@ -41,20 +34,20 @@ function runSystemChecks() {
       document.documentElement.requestFullscreen ||
       document.documentElement.webkitRequestFullscreen
     );
-  if (!fullscreenSupported) warnings.push("Fullscreen API not supported");
+  if (!fullscreenSupported) warnings.push(t("assessments:join_warn_fullscreen"));
 
   const w = window.screen?.width || 0;
   const h = window.screen?.height || 0;
   if (w < 1024 || h < 600) {
-    warnings.push(`Low resolution (${w}×${h}). Prefer ≥1024×768`);
+    warnings.push(t("assessments:join_warn_resolution", { width: w, height: h }));
   }
 
   try {
     if (!(navigator.clipboard || document.execCommand)) {
-      warnings.push("Clipboard APIs limited");
+      warnings.push(t("assessments:join_warn_clipboard"));
     }
   } catch {
-    warnings.push("Clipboard APIs limited");
+    warnings.push(t("assessments:join_warn_clipboard"));
   }
 
   return {
@@ -70,6 +63,7 @@ function runSystemChecks() {
 }
 
 export default function JoinAssessment() {
+  const { t } = useTranslation();
   const { code: codeParam } = useParams();
   const navigate = useNavigate();
   const [step, setStep] = useState(0);
@@ -125,7 +119,7 @@ export default function JoinAssessment() {
 
   const loadByCode = async () => {
     if (!code.trim()) {
-      notify.error("Enter assessment join code");
+      notify.error(t("assessments:join_enter_code"));
       return;
     }
     try {
@@ -134,7 +128,7 @@ export default function JoinAssessment() {
       setInfo(res.data?.data);
       setStep(1);
     } catch (e) {
-      notify.error(e.response?.data?.message || "Assessment not found");
+      notify.error(e.response?.data?.message || t("assessments:join_not_found"));
     } finally {
       setLoading(false);
     }
@@ -142,7 +136,7 @@ export default function JoinAssessment() {
 
   const register = async () => {
     if (!form.fullName.trim() || !form.email.trim() || !form.secretCode.trim()) {
-      notify.error("Name, email, and secret code are required");
+      notify.error(t("assessments:join_fields_required"));
       return;
     }
     try {
@@ -151,11 +145,11 @@ export default function JoinAssessment() {
       const res = await guestAssessments.register(joinCode, form);
       const s = res.data?.data;
       setAssessmentSession(s.sessionToken);
-      notify.success("Verified — continue the pre-assessment wizard");
+      notify.success(t("assessments:join_verified"));
       setStep(3);
-      setChecks(runSystemChecks());
+      setChecks(runSystemChecks(t));
     } catch (e) {
-      notify.error(e.response?.data?.message || "Verification failed");
+      notify.error(e.response?.data?.message || t("assessments:join_verification_failed"));
     } finally {
       setLoading(false);
     }
@@ -163,25 +157,26 @@ export default function JoinAssessment() {
 
   const goReady = () => {
     if (!agreed) {
-      notify.error("Please accept the rules");
+      notify.error(t("assessments:join_accept_rules"));
       return;
     }
     navigate("/assessments/waiting");
   };
 
-  const stepTitle = STEPS[step] || "Join";
+  const stepTitle = t(`assessments:${STEPS[step] || "join_step_join"}`);
 
   const content = useMemo(() => {
     switch (step) {
       case 0:
         return (
           <>
-            <h2>Welcome</h2>
+            <h2>{t("assessments:join_step_welcome")}</h2>
             <p className="lead">
-              Enter the assessment join code from your invitation email. You do{" "}
-              <strong>not</strong> need a CodeArena account.
+              {t("assessments:join_enter_desc_a")}{" "}
+              <strong>{t("assessments:join_not")}</strong>{" "}
+              {t("assessments:join_enter_desc_b")}
             </p>
-            <label className="form-label">Join code</label>
+            <label className="form-label">{t("assessments:join_code_label")}</label>
             <input
               className="form-control"
               placeholder="ASMT-……"
@@ -195,7 +190,7 @@ export default function JoinAssessment() {
                 onClick={loadByCode}
                 disabled={loading}
               >
-                {loading ? "Looking up…" : "Continue"}
+                {loading ? t("assessments:looking_up") : t("assessments:join_continue")}
               </button>
             </div>
           </>
@@ -203,12 +198,12 @@ export default function JoinAssessment() {
       case 1:
         return (
           <>
-            <h2>Personal details</h2>
+            <h2>{t("assessments:join_details_title")}</h2>
             <p className="lead">
               {info?.name} · {info?.organizationName}
             </p>
             <div className="mb-3">
-              <label className="form-label">Full name *</label>
+              <label className="form-label">{t("assessments:join_full_name")} *</label>
               <input
                 className="form-control"
                 value={form.fullName}
@@ -218,7 +213,7 @@ export default function JoinAssessment() {
               />
             </div>
             <div className="mb-3">
-              <label className="form-label">College</label>
+              <label className="form-label">{t("assessments:join_college")}</label>
               <input
                 className="form-control"
                 value={form.college}
@@ -228,7 +223,7 @@ export default function JoinAssessment() {
               />
             </div>
             <div className="mb-3">
-              <label className="form-label">Phone (optional)</label>
+              <label className="form-label">{t("assessments:join_phone_optional")}</label>
               <input
                 className="form-control"
                 value={form.phone}
@@ -238,7 +233,7 @@ export default function JoinAssessment() {
               />
             </div>
             <div className="mb-3">
-              <label className="form-label">Resume URL (optional)</label>
+              <label className="form-label">{t("assessments:join_resume_optional")}</label>
               <input
                 className="form-control"
                 placeholder="https://…"
@@ -254,14 +249,14 @@ export default function JoinAssessment() {
                 className="btn btn-outline-secondary"
                 onClick={() => setStep(0)}
               >
-                Back
+                {t("assessments:back")}
               </button>
               <button
                 type="button"
                 className="btn btn-primary"
                 onClick={() => setStep(2)}
               >
-                Next
+                {t("assessments:join_next")}
               </button>
             </div>
           </>
@@ -269,13 +264,12 @@ export default function JoinAssessment() {
       case 2:
         return (
           <>
-            <h2>Verify email & secret code</h2>
+            <h2>{t("assessments:join_verify_title")}</h2>
             <p className="lead">
-              Email must match your invitation. Secret code is unique to you —
-              never share it.
+              {t("assessments:join_verify_desc")}
             </p>
             <div className="mb-3">
-              <label className="form-label">Email *</label>
+              <label className="form-label">{t("assessments:join_email_req")} *</label>
               <input
                 type="email"
                 className="form-control"
@@ -286,7 +280,7 @@ export default function JoinAssessment() {
               />
             </div>
             <div className="mb-3">
-              <label className="form-label">Secret code *</label>
+              <label className="form-label">{t("assessments:join_secret_code_req")} *</label>
               <input
                 className="form-control"
                 placeholder="4G9P-81XQ"
@@ -302,7 +296,7 @@ export default function JoinAssessment() {
                 className="btn btn-outline-secondary"
                 onClick={() => setStep(1)}
               >
-                Back
+                {t("assessments:back")}
               </button>
               <button
                 type="button"
@@ -310,33 +304,33 @@ export default function JoinAssessment() {
                 onClick={register}
                 disabled={loading}
               >
-                {loading ? "Verifying…" : "Verify & continue"}
+                {loading ? t("assessments:join_verifying") : t("assessments:verify_continue")}
               </button>
             </div>
           </>
         );
       case 3: {
-        const c = checks || runSystemChecks();
+        const c = checks || runSystemChecks(t);
         return (
           <>
-            <h2>System compatibility</h2>
-            <p className="lead">Automatic checks for a secure assessment.</p>
+            <h2>{t("assessments:join_system_title")}</h2>
+            <p className="lead">{t("assessments:join_system_desc")}</p>
             <ul className="asmt-check-list">
               <li>
-                <span className="asmt-check-ok">✓</span> JavaScript enabled
+                <span className="asmt-check-ok">✓</span> {t("assessments:join_js_enabled")}
               </li>
               <li>
                 <span className={c.fullscreenSupported ? "asmt-check-ok" : "asmt-check-warn"}>
                   {c.fullscreenSupported ? "✓" : "!"}
                 </span>
-                Fullscreen support
+                {t("assessments:join_fullscreen_support")}
               </li>
               <li>
                 <span className="asmt-check-ok">✓</span>
-                Resolution {c.screenWidth}×{c.screenHeight}
+                {t("assessments:join_resolution", { width: c.screenWidth, height: c.screenHeight })}
               </li>
               <li>
-                <span className="asmt-check-ok">✓</span> Browser ready
+                <span className="asmt-check-ok">✓</span> {t("assessments:join_browser_ready")}
               </li>
             </ul>
             {c.warnings?.length > 0 && (
@@ -351,11 +345,11 @@ export default function JoinAssessment() {
                 type="button"
                 className="btn btn-primary"
                 onClick={() => {
-                  setChecks(runSystemChecks());
+                  setChecks(runSystemChecks(t));
                   setStep(4);
                 }}
               >
-                Next
+                {t("assessments:join_next")}
               </button>
             </div>
           </>
@@ -364,8 +358,8 @@ export default function JoinAssessment() {
       case 4:
         return (
           <>
-            <h2>Internet check</h2>
-            <p className="lead">Stable connectivity is required for submissions.</p>
+            <h2>{t("assessments:join_network_title")}</h2>
+            <p className="lead">{t("assessments:join_network_desc")}</p>
             <ul className="asmt-check-list">
               <li>
                 <span
@@ -375,7 +369,7 @@ export default function JoinAssessment() {
                 >
                   {navigator.onLine ? "✓" : "!"}
                 </span>
-                {navigator.onLine ? "Online" : "Offline — reconnect before starting"}
+                {navigator.onLine ? t("assessments:join_online") : t("assessments:join_offline")}
               </li>
             </ul>
             <div className="asmt-wizard-actions">
@@ -384,14 +378,14 @@ export default function JoinAssessment() {
                 className="btn btn-outline-secondary"
                 onClick={() => setStep(3)}
               >
-                Back
+                {t("assessments:back")}
               </button>
               <button
                 type="button"
                 className="btn btn-primary"
                 onClick={() => setStep(5)}
               >
-                Next
+                {t("assessments:join_next")}
               </button>
             </div>
           </>
@@ -399,10 +393,11 @@ export default function JoinAssessment() {
       case 5:
         return (
           <>
-            <h2>Camera & microphone</h2>
+            <h2>{t("assessments:join_camera_title")}</h2>
             <p className="lead">
-              Webcam proctoring is a <strong>future enhancement</strong>. You can
-              continue without camera access for now.
+              {t("assessments:join_camera_desc_a")}{" "}
+              <strong>{t("assessments:join_future_enhancement")}</strong>
+              {t("assessments:join_camera_desc_b")}
             </p>
             <div className="asmt-wizard-actions">
               <button
@@ -410,14 +405,14 @@ export default function JoinAssessment() {
                 className="btn btn-outline-secondary"
                 onClick={() => setStep(4)}
               >
-                Back
+                {t("assessments:back")}
               </button>
               <button
                 type="button"
                 className="btn btn-primary"
                 onClick={() => setStep(6)}
               >
-                Skip / Next
+                {t("assessments:join_skip_next")}
               </button>
             </div>
           </>
@@ -425,10 +420,10 @@ export default function JoinAssessment() {
       case 6:
         return (
           <>
-            <h2>Instructions</h2>
+            <h2>{t("assessments:join_instructions_title")}</h2>
             <div className="asmt-rules">
               {info?.instructions ||
-                "Read each problem carefully. Run samples before submitting. Your personal timer starts when you click Start Assessment."}
+                t("assessments:join_instructions_fallback")}
             </div>
             <div className="asmt-wizard-actions">
               <button
@@ -436,14 +431,14 @@ export default function JoinAssessment() {
                 className="btn btn-outline-secondary"
                 onClick={() => setStep(5)}
               >
-                Back
+                {t("assessments:back")}
               </button>
               <button
                 type="button"
                 className="btn btn-primary"
                 onClick={() => setStep(7)}
               >
-                Next
+                {t("assessments:join_next")}
               </button>
             </div>
           </>
@@ -451,9 +446,9 @@ export default function JoinAssessment() {
       case 7:
         return (
           <>
-            <h2>Rules</h2>
+            <h2>{t("assessments:join_rules_title")}</h2>
             <div className="asmt-rules">
-              {info?.rulesText || DEFAULT_RULES}
+              {info?.rulesText || t("assessments:join_default_rules")}
             </div>
             <label style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
               <input
@@ -462,7 +457,7 @@ export default function JoinAssessment() {
                 onChange={(e) => setAgreed(e.target.checked)}
                 style={{ marginTop: 4 }}
               />
-              <span>I agree to the assessment rules and anti-cheat policy.</span>
+              <span>{t("assessments:join_agree_rules")}</span>
             </label>
             <div className="asmt-wizard-actions">
               <button
@@ -470,7 +465,7 @@ export default function JoinAssessment() {
                 className="btn btn-outline-secondary"
                 onClick={() => setStep(6)}
               >
-                Back
+                {t("assessments:back")}
               </button>
               <button
                 type="button"
@@ -478,7 +473,7 @@ export default function JoinAssessment() {
                 onClick={() => setStep(8)}
                 disabled={!agreed}
               >
-                Accept & continue
+                {t("assessments:join_accept_continue")}
               </button>
             </div>
           </>
@@ -486,25 +481,24 @@ export default function JoinAssessment() {
       case 8:
         return (
           <>
-            <h2>Ready</h2>
+            <h2>{t("assessments:join_step_ready")}</h2>
             <p className="lead">
-              You will enter the waiting room. When the assessment window is open,
-              start your personal timer from there.
+              {t("assessments:join_ready_desc")}
             </p>
             <ul className="asmt-check-list">
               <li>
-                <span className="asmt-check-ok">✓</span> Identity verified
+                <span className="asmt-check-ok">✓</span> {t("assessments:join_identity_verified")}
               </li>
               <li>
-                <span className="asmt-check-ok">✓</span> System checked
+                <span className="asmt-check-ok">✓</span> {t("assessments:join_system_checked")}
               </li>
               <li>
-                <span className="asmt-check-ok">✓</span> Rules accepted
+                <span className="asmt-check-ok">✓</span> {t("assessments:join_rules_accepted")}
               </li>
             </ul>
             <div className="asmt-wizard-actions">
               <button type="button" className="btn btn-primary" onClick={goReady}>
-                Join waiting room
+                {t("assessments:join_waiting_room")}
               </button>
             </div>
           </>
@@ -512,7 +506,7 @@ export default function JoinAssessment() {
       default:
         return null;
     }
-  }, [step, code, form, info, loading, agreed, checks]);
+  }, [step, code, form, info, loading, agreed, checks, t]);
 
   return (
     <div className="asmt-wizard">
@@ -527,21 +521,21 @@ export default function JoinAssessment() {
               <h1 style={{ color: primary }}>{info.name}</h1>
               <p>
                 {info.brandingLine ||
-                  `Powered by CodeArena · In association with ${info.organizationName}`}
+                  t("assessments:branding_line", { organization: info.organizationName })}
               </p>
             </>
           )}
-          {!info && <h1>Join assessment</h1>}
+          {!info && <h1>{t("assessments:join_title")}</h1>}
         </div>
 
-        <div className="asmt-steps" aria-label={`Step ${step + 1}: ${stepTitle}`}>
+        <div className="asmt-steps" aria-label={t("assessments:join_step_aria", { current: step + 1, label: stepTitle })}>
           {STEPS.map((s, i) => (
             <div
               key={s}
               className={`asmt-step-dot ${i === step ? "active" : ""} ${
                 i < step ? "done" : ""
               }`}
-              title={s}
+              title={t(`assessments:${s}`)}
             />
           ))}
         </div>
@@ -550,7 +544,7 @@ export default function JoinAssessment() {
 
         <p style={{ textAlign: "center", marginTop: 20 }}>
           <Link to="/" className="btn-link">
-            ← CodeArena home
+            {t("assessments:codearena_home_back")}
           </Link>
         </p>
       </div>

@@ -14,6 +14,10 @@ import {
   FaCertificate,
   FaChartBar,
   FaImage,
+  FaHeadset,
+  FaLifeRing,
+  FaBars,
+  FaCalendarAlt,
 } from "react-icons/fa";
 import "../styles/layout.css";
 
@@ -22,9 +26,27 @@ export default function Sidebar() {
   const role = localStorage.getItem("role");
   const navigate = useNavigate();
 
+  const toggleCollapse = () => {
+    if (window.innerWidth > 900) {
+      document.body.classList.toggle("sidebar-collapsed");
+      const collapsed = document.body.classList.contains("sidebar-collapsed");
+      localStorage.setItem("ca:sidebar-collapsed", collapsed);
+    }
+  };
+
   const logout = () => {
+    const lang = localStorage.getItem("i18nextLng");
+    const collapsed = localStorage.getItem("ca:sidebar-collapsed");
     localStorage.clear();
-    navigate("/login");
+    if (lang) localStorage.setItem("i18nextLng", lang);
+    if (collapsed) localStorage.setItem("ca:sidebar-collapsed", collapsed);
+    navigate("/login", { replace: true });
+  };
+
+  // Close the mobile drawer whenever a nav link is used — the Navbar listens
+  // for this event so its state stays in sync with the drawer.
+  const closeSidebar = () => {
+    window.dispatchEvent(new CustomEvent("ca:sidebar-close"));
   };
 
   const renderLink = (to, labelKey, icon, end = false) => (
@@ -33,6 +55,7 @@ export default function Sidebar() {
       end={end}
       className={({ isActive }) => (isActive ? "active" : "")}
       title={t(labelKey)}
+      onClick={closeSidebar}
     >
       {icon}
       <span>{t(labelKey)}</span>
@@ -40,10 +63,21 @@ export default function Sidebar() {
   );
 
   return (
-    <div className="sidebar" role="navigation" aria-label={t("app.name")}>
-      <div className="logo">
-        <h3>{t("app.name")}</h3>
-        <p>{t("app.tagline")}</p>
+    <div id="app-sidebar" className="sidebar" role="navigation" aria-label={t("app.name")}>
+      <div className="sidebar-header">
+        <button
+          type="button"
+          className="sidebar-toggle"
+          onClick={toggleCollapse}
+          aria-label={t("nav.toggle")}
+          aria-controls="app-sidebar"
+        >
+          <FaBars />
+        </button>
+        <div className="logo">
+          <h3>{t("app.name")}</h3>
+          <p>{t("app.tagline")}</p>
+        </div>
       </div>
 
       <div className="menu">
@@ -61,6 +95,8 @@ export default function Sidebar() {
             </div>
             <div className="nav-group">
               {renderLink("/profile", "nav.profile", <FaUser />)}
+              {renderLink("/calendar", "nav.calendar", <FaCalendarAlt />)}
+              {renderLink("/support", "nav.support", <FaLifeRing />)}
             </div>
           </>
         )}
@@ -75,6 +111,7 @@ export default function Sidebar() {
               {renderLink("/admin/certifications", "nav.certifications", <FaCertificate />, true)}
               {renderLink("/admin/certifications/analytics", "nav.analytics", <FaChartBar />)}
               {renderLink("/admin/certificates/assets", "nav.assets", <FaImage />, true)}
+              {renderLink("/admin/support", "nav.adminSupport", <FaHeadset />)}
             </div>
             <div className="nav-group">
               {renderLink("/assessments", "nav.assessments", <FaBuilding />)}
@@ -82,6 +119,7 @@ export default function Sidebar() {
             </div>
             <div className="nav-group">
               {renderLink("/profile", "nav.profile", <FaUser />)}
+              {renderLink("/calendar", "nav.calendar", <FaCalendarAlt />)}
             </div>
           </>
         )}
@@ -104,7 +142,7 @@ export default function Sidebar() {
       </div>
 
       <div className="logout">
-        <button type="button" onClick={logout} className="logout-btn">
+        <button type="button" onClick={() => { logout(); closeSidebar(); }} className="logout-btn">
           <FaSignOutAlt />
           <span>{t("nav.logout")}</span>
         </button>

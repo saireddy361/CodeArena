@@ -39,6 +39,16 @@ public class CertificateAssetService {
 
     @Transactional
     public String uploadAsset(String assetKey, MultipartFile file) {
+        if (file == null || file.isEmpty()) {
+            throw new RuntimeException("No file uploaded");
+        }
+        if (file.getSize() > 5 * 1024 * 1024) {
+            throw new RuntimeException("Image must be 5 MB or smaller");
+        }
+        String contentType = file.getContentType();
+        if (contentType == null || !contentType.startsWith("image/")) {
+            throw new RuntimeException("Only image files are allowed");
+        }
         try {
             String ext = "";
             String originalName = file.getOriginalFilename();

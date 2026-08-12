@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import api from "../api/axios";
 import Layout from "../components/Layout";
 import DataTable from "../components/DataTable";
@@ -8,6 +9,7 @@ import ConfirmModal from "../components/ConfirmModal";
 import { notify } from "../utils/notify";
 
 export default function ManageUsers() {
+  const { t } = useTranslation();
   const [users, setUsers] = useState([]);
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("ALL");
@@ -30,7 +32,7 @@ export default function ManageUsers() {
       setUsers(res.data.data || []);
     } catch (err) {
       console.log(err);
-      notify.error("Failed to load users");
+      notify.error(t("admin_page.failed_load_users"));
     }
   };
 
@@ -70,13 +72,14 @@ export default function ManageUsers() {
         prev.map((u) => (u.id === roleTarget.id ? { ...u, ...updated } : u))
       );
       notify.success(
-        `${roleTarget.fullName} is now ${
-          pendingRole === "ADMIN" ? "an Admin" : "a User"
-        }`
+        t("admin_page.role_changed", {
+          name: roleTarget.fullName,
+          role: t(pendingRole === "ADMIN" ? "admin_page.role_admin" : "admin_page.role_user"),
+        })
       );
       cancelRoleChange();
     } catch (err) {
-      notify.error(err.response?.data?.message || "Failed to update role");
+      notify.error(err.response?.data?.message || t("admin_page.failed_update_role"));
     } finally {
       setBusyId(null);
     }
@@ -93,11 +96,11 @@ export default function ManageUsers() {
       setBusyId(deleteTarget.id);
       await api.delete(`/admin/users/${deleteTarget.id}`);
       setUsers((prev) => prev.filter((u) => u.id !== deleteTarget.id));
-      notify.success("User deleted");
+      notify.success(t("admin_page.user_deleted"));
       setShowDelete(false);
       setDeleteTarget(null);
     } catch (err) {
-      notify.error(err.response?.data?.message || "Failed to delete user");
+      notify.error(err.response?.data?.message || t("admin_page.failed_delete_user"));
     } finally {
       setBusyId(null);
     }
@@ -105,15 +108,20 @@ export default function ManageUsers() {
 
   const roleMessage =
     roleTarget && pendingRole
-      ? `Change role for ${roleTarget.fullName} (${roleTarget.email}) from ${roleTarget.role} to ${pendingRole}?`
+      ? t("admin_page.role_change_msg", {
+          name: roleTarget.fullName,
+          email: roleTarget.email,
+          from: roleTarget.role,
+          to: pendingRole,
+        })
       : "";
 
   return (
     <Layout>
       <header className="page-header">
-        <h1 className="page-title">Manage Users</h1>
+        <h1 className="page-title">{t("admin_page.manage_users_title")}</h1>
         <p className="page-subtitle">
-          Search users, change roles (User / Admin), or delete accounts.
+          {t("admin_page.manage_users_subtitle")}
         </p>
       </header>
 
@@ -121,20 +129,20 @@ export default function ManageUsers() {
         <SearchBar
           value={search}
           onChange={setSearch}
-          placeholder="Search users..."
+          placeholder={t("admin_page.search_users")}
         />
         <FilterBar
           value={roleFilter}
           onChange={setRoleFilter}
           options={[
-            { value: "ALL", label: "All Roles" },
+            { value: "ALL", label: t("admin_page.all_roles") },
             { value: "USER", label: "USER" },
             { value: "ADMIN", label: "ADMIN" },
           ]}
         />
       </div>
 
-      <DataTable columns={["ID", "Name", "Email", "Role", "Actions"]}>
+      <DataTable columns={[t("admin_page.col_id"), t("admin_page.col_name"), t("admin_page.col_email"), t("admin_page.col_role"), t("admin_page.col_actions")]}>
         {filteredUsers.map((user) => {
           const isSelf =
             myEmail &&
@@ -148,7 +156,7 @@ export default function ManageUsers() {
               <td className="fw-bold">
                 {user.fullName}
                 {isSelf && (
-                  <span className="badge bg-secondary ms-2">You</span>
+                  <span className="badge badge-muted ms-2">{t("admin_page.you")}</span>
                 )}
               </td>
               <td>{user.email}</td>
@@ -171,7 +179,7 @@ export default function ManageUsers() {
                   disabled={busy}
                   onClick={() => askDelete(user)}
                 >
-                  Delete
+                  {t("common.delete")}
                 </button>
               </td>
             </tr>
@@ -180,14 +188,14 @@ export default function ManageUsers() {
       </DataTable>
 
       {filteredUsers.length === 0 && (
-        <p className="text-center text-muted mt-3">No users match.</p>
+        <p className="text-center text-muted mt-3">{t("admin_page.no_users")}</p>
       )}
 
       <ConfirmModal
         show={showRole}
-        title="Confirm role change"
+        title={t("admin_page.confirm_role")}
         message={roleMessage}
-        confirmLabel="Change role"
+        confirmLabel={t("admin_page.change_role")}
         confirmVariant="primary"
         headerVariant="primary"
         onConfirm={confirmRoleChange}
@@ -196,13 +204,16 @@ export default function ManageUsers() {
 
       <ConfirmModal
         show={showDelete}
-        title="Delete user"
+        title={t("admin_page.delete_user")}
         message={
           deleteTarget
-            ? `Delete ${deleteTarget.fullName} (${deleteTarget.email})? Their submissions and progress will be removed. This cannot be undone.`
+            ? t("admin_page.delete_user_msg", {
+                name: deleteTarget.fullName,
+                email: deleteTarget.email,
+              })
             : ""
         }
-        confirmLabel="Delete"
+        confirmLabel={t("common.delete")}
         onConfirm={confirmDelete}
         onCancel={() => {
           setShowDelete(false);

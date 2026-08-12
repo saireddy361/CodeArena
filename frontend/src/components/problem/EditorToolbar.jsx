@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { FaRedo, FaExpand } from "react-icons/fa";
 
 export default function EditorToolbar({
@@ -6,6 +7,7 @@ export default function EditorToolbar({
   resetCode,
   toggleFullscreen,
 }) {
+  const { t } = useTranslation();
   return (
     <div className="d-flex justify-content-between align-items-center p-2 bg-dark border-bottom">
       <select
@@ -22,10 +24,10 @@ export default function EditorToolbar({
       </select>
       <div className="d-flex gap-2">
         <button className="btn btn-outline-light" onClick={resetCode}>
-          <FaRedo /> Reset
+          <FaRedo /> {t("problems.editor_reset", { ns: "problems" })}
         </button>
         <button className="btn btn-outline-light" onClick={toggleFullscreen}>
-          <FaExpand /> Fullscreen
+          <FaExpand /> {t("problems.editor_fullscreen", { ns: "problems" })}
         </button>
       </div>
     </div>

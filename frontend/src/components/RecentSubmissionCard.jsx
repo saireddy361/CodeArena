@@ -9,7 +9,7 @@ export default function RecentSubmissionCard({ problem, status, runtime }) {
         <h6 className="mb-1">{problem}</h6>
         <small className="text-muted">{runtime} ms</small>
       </div>
-      <span className={`badge ${accepted ? "bg-success" : "bg-danger"}`}>
+      <span className={`badge ${accepted ? "badge-success" : "badge-error"}`}>
         {accepted ? <FaCheckCircle className="me-1" /> : <FaTimesCircle className="me-1" />}
         {status}
       </span>

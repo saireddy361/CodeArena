@@ -23,6 +23,7 @@ public class DashboardResponse {
     private long hardSolved;
     private Map<String, Long> languageBreakdown;
     private List<RecentSubmissionDto> recentSubmissions;
+    private List<ActivityEntryDto> activityTimeline;
 
     // XP / gamification
     private Integer totalXp;

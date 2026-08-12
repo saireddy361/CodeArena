@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useParams, useNavigate } from "react-router-dom";
 import html2canvas from "html2canvas";
 import { jsPDF } from "jspdf";
@@ -12,6 +13,7 @@ const assetUrl = (url) => {
 };
 
 export default function CertificatePreview() {
+  const { t } = useTranslation();
   const { certificateId } = useParams();
   const navigate = useNavigate();
   const certRef = useRef(null);
@@ -75,8 +77,8 @@ export default function CertificatePreview() {
   if (!cert) {
     return (
       <div className="page-shell" style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "100vh", flexDirection: "column", gap: 16 }}>
-        <h2>Certificate not found</h2>
-        <button className="btn btn-primary" onClick={() => navigate("/profile")}>Back to Profile</button>
+        <h2>{t("certprev.not_found")}</h2>
+        <button className="btn btn-primary" onClick={() => navigate("/profile")}>{t("certprev.back_profile")}</button>
       </div>
     );
   }
@@ -84,14 +86,14 @@ export default function CertificatePreview() {
   return (
     <div className="page-shell">
       <div className="preview-toolbar">
-        <button className="btn btn-ghost" onClick={() => navigate("/profile?tab=certificates")}>← Back to Profile</button>
+        <button className="btn btn-ghost" onClick={() => navigate("/profile?tab=certificates")}>{t("certprev.back_profile_short")}</button>
         <div className="preview-toolbar-actions">
-          <button className="btn btn-primary" onClick={handleDownload}>⬇ Download PDF</button>
-          <button className="btn btn-outline-secondary" onClick={() => window.print()}>🖨 Print</button>
+          <button className="btn btn-primary" onClick={handleDownload}>{t("certprev.download_pdf")}</button>
+          <button className="btn btn-outline-secondary" onClick={() => window.print()}>{t("certprev.print")}</button>
           <button className="btn btn-ghost" onClick={() => {
-            const text = `I earned "${cert.name}" on CodeArena! Verify: ${certUrl}`;
+            const text = t("certprev.share_text", { name: cert.name, url: certUrl });
             navigator.clipboard.writeText(text);
-          }}>🔗 Copy Link</button>
+          }}>{t("certprev.copy_link")}</button>
         </div>
       </div>
       <div className="preview-page" ref={certRef}>
@@ -114,22 +116,22 @@ export default function CertificatePreview() {
               </div>
 
               <div className="cert-issuer">CodeArena</div>
-              <h1 className="cert-title">Certificate of Achievement</h1>
+              <h1 className="cert-title">{t("certprev.title")}</h1>
               <div className="cert-divider" />
 
-              <p className="cert-awarded-label">Awarded To</p>
-              <div className="cert-recipient">{cert.userName || "User"}</div>
+              <p className="cert-awarded-label">{t("certprev.awarded_to")}</p>
+              <div className="cert-recipient">{cert.userName || t("certprev.user_fallback")}</div>
 
               <p className="cert-description">
-                {cert.description || "For successfully completing the requirements"}
+                {cert.description || t("certprev.desc_fallback")}
               </p>
 
               <p className="cert-extra-info">
-                {cert.certificateType?.includes("MILESTONE") ? "Milestone Achievement" :
-                 cert.certificateType?.includes("LANGUAGE") ? "Language Proficiency" :
-                 cert.certificateType?.includes("SKILL") ? "Skill Certification" :
-                 "Certification"} ·{" "}
-                {cert.certificateType?.includes("LANGUAGE") ? "Bronze Level" : "Standard"}
+                {cert.certificateType?.includes("MILESTONE") ? t("certprev.type_milestone") :
+                 cert.certificateType?.includes("LANGUAGE") ? t("certprev.type_language") :
+                 cert.certificateType?.includes("SKILL") ? t("certprev.type_skill") :
+                 t("certprev.type_certification")} ·{" "}
+                {cert.certificateType?.includes("LANGUAGE") ? t("certprev.level_bronze") : t("certprev.level_standard")}
               </p>
 
               <div className="cert-badge-name">{cert.name}</div>
@@ -137,13 +139,13 @@ export default function CertificatePreview() {
               <div className="cert-signature-row">
                 <div className="cert-signature">
                   {assets.SIGNATURE ? (
-                    <img src={assetUrl(assets.SIGNATURE)} alt="Signature" style={{ height: 36, marginBottom: 4, objectFit: "contain" }} />
+                    <img src={assetUrl(assets.SIGNATURE)} alt={t("certprev.signature_alt")} style={{ height: 58, maxWidth: 200, marginBottom: 4, objectFit: "contain" }} />
                   ) : (
                     <div className="cert-signature-line" />
                   )}
                   <div className="cert-signature-label">
-                    <div className="cert-signature-authority">CodeArena Certification Authority</div>
-                    Authorized Signature
+                    <div className="cert-signature-authority">{t("certprev.authority")}</div>
+                    {t("certprev.authorized_signature")}
                   </div>
                 </div>
                 <div className="cert-seal">
@@ -164,11 +166,11 @@ export default function CertificatePreview() {
 
               <div className="cert-detail-row">
                 <div className="cert-detail">
-                  <span className="cert-detail-label">Issue Date</span>
+                  <span className="cert-detail-label">{t("certprev.issue_date")}</span>
                   <span className="cert-detail-value">{issueDate}</span>
                 </div>
                 <div className="cert-detail">
-                  <span className="cert-detail-label">Certificate No.</span>
+                  <span className="cert-detail-label">{t("certprev.certificate_no")}</span>
                   <span className="cert-detail-value cert-id">{cert.certificateId}</span>
                 </div>
               </div>
@@ -191,7 +193,7 @@ export default function CertificatePreview() {
                     <rect x="2.5" y="20.5" width="2" height="2" rx="0.5" fill="currentColor"/>
                   </svg>
                 </div>
-                <div className="cert-qr-label">Scan to Verify</div>
+                <div className="cert-qr-label">{t("certprev.scan_to_verify")}</div>
                 <div className="cert-url">{certUrl.replace("https://", "").replace("http://", "")}</div>
               </div>
 
@@ -200,7 +202,7 @@ export default function CertificatePreview() {
           </div>
 
           <div className="cert-footer-text">
-            Awarded by <strong>CodeArena</strong>
+            {t("certprev.awarded_by")} <strong>CodeArena</strong>
           </div>
         </div>
       </div>

@@ -1,263 +1,277 @@
+import { motion } from "framer-motion";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { FiCheck, FiLock } from "react-icons/fi";
 import ThemeToggle from "../ThemeToggle";
 import LanguageSelector from "../LanguageSelector";
 import Logo from "../Logo";
+import "../../styles/landing.css";
 import "./AuthLayout.css";
 
+const EASE = [0.22, 1, 0.36, 1];
+
+const PARTICLES = [
+  { left: "6%", delay: "0s", duration: "11s" },
+  { left: "18%", delay: "1.6s", duration: "13s" },
+  { left: "31%", delay: "3.2s", duration: "10s" },
+  { left: "47%", delay: "0.8s", duration: "14s" },
+  { left: "58%", delay: "2.4s", duration: "11.5s" },
+  { left: "69%", delay: "4s", duration: "12.5s" },
+  { left: "78%", delay: "1.2s", duration: "10.5s" },
+  { left: "88%", delay: "3s", duration: "13.5s" },
+  { left: "95%", delay: "5s", duration: "12s" },
+];
+
 const CODE_LINES = [
-  {
-    num: 1,
-    indent: 0,
-    tokens: [
-      { type: "keyword", text: "public" },
-      { type: "plain", text: " " },
-      { type: "keyword", text: "class" },
-      { type: "plain", text: " " },
-      { type: "class", text: "Solution" },
-      { type: "plain", text: " {" },
-    ],
-  },
-  {
-    num: 2,
-    indent: 1,
-    tokens: [
-      { type: "keyword", text: "public" },
-      { type: "plain", text: " " },
-      { type: "keyword", text: "int" },
-      { type: "plain", text: " " },
-      { type: "function", text: "maxProfit" },
-      { type: "plain", text: "(" },
-      { type: "keyword", text: "int" },
-      { type: "plain", text: "[] " },
-      { type: "variable", text: "prices" },
-      { type: "plain", text: ") {" },
-    ],
-  },
-  {
-    num: 3,
-    indent: 2,
-    tokens: [
-      { type: "keyword", text: "int" },
-      { type: "plain", text: " " },
-      { type: "variable", text: "min" },
-      { type: "plain", text: " = " },
-      { type: "class", text: "Integer" },
-      { type: "plain", text: "." },
-      { type: "constant", text: "MAX_VALUE" },
-      { type: "plain", text: ";" },
-    ],
-  },
-  {
-    num: 4,
-    indent: 2,
-    tokens: [
-      { type: "keyword", text: "int" },
-      { type: "plain", text: " " },
-      { type: "variable", text: "profit" },
-      { type: "plain", text: " = 0;" },
-    ],
-  },
-  {
-    num: 5,
-    indent: 2,
-    tokens: [
-      { type: "keyword", text: "for" },
-      { type: "plain", text: " (" },
-      { type: "keyword", text: "int" },
-      { type: "plain", text: " p : " },
-      { type: "variable", text: "prices" },
-      { type: "plain", text: ") {" },
-    ],
-  },
-  {
-    num: 6,
-    indent: 3,
-    tokens: [
-      { type: "variable", text: "min" },
-      { type: "plain", text: " = " },
-      { type: "class", text: "Math" },
-      { type: "plain", text: "." },
-      { type: "function", text: "min" },
-      { type: "plain", text: "(min, p);" },
-    ],
-  },
-  {
-    num: 7,
-    indent: 3,
-    tokens: [
-      { type: "variable", text: "profit" },
-      { type: "plain", text: " = " },
-      { type: "class", text: "Math" },
-      { type: "plain", text: "." },
-      { type: "function", text: "max" },
-      { type: "plain", text: "(profit, p - min);" },
-    ],
-  },
-  {
-    num: 8,
-    indent: 2,
-    tokens: [{ type: "plain", text: "}" }],
-  },
-  {
-    num: 9,
-    indent: 2,
-    tokens: [
-      { type: "keyword", text: "return" },
-      { type: "plain", text: " " },
-      { type: "variable", text: "profit" },
-      { type: "plain", text: ";" },
-    ],
-  },
-  {
-    num: 10,
-    indent: 0,
-    tokens: [{ type: "plain", text: "}" }],
-  },
+  { text: "def solve(problem):", chars: 19, delay: "0.35s" },
+  { text: "    return solution", chars: 19, delay: "0.95s" },
 ];
 
-/* Static demo widgets for the left showcase — Practice + Assessment only */
-const METRIC_CHIPS = [
-  { id: "ai-review", label: "AI Review", value: "9.2 / 10", icon: "✦", variant: "primary" },
-  { id: "judge0", label: "Judge0", value: "Online", icon: "●", variant: "success" },
-  { id: "practice", label: "Practice Problems", value: "1,284", icon: "▣", variant: "info" },
-  { id: "assessments", label: "Assessments", value: "Live", icon: "◎", variant: "warning" },
-  { id: "accepted", label: "Accepted", value: "42/42", icon: "✓", variant: "success" },
-  { id: "runtime", label: "Runtime", value: "35 ms", icon: "⚡", variant: "info" },
-  { id: "memory", label: "Memory", value: "14.2 MB", icon: "◆", variant: "primary" },
-  { id: "success-rate", label: "Success Rate", value: "94%", icon: "▲", variant: "success" },
-];
-
-const FEATURE_PILLS = [
-  { label: "AI Review", variant: "primary" },
-  { label: "Judge0", variant: "success" },
-  { label: "Practice", variant: "info" },
-  { label: "Assessments", variant: "warning" },
-];
-
-export default function AuthLayout({ children }) {
-  const { t } = useTranslation();
+function Chip({ children, status, delay }) {
   return (
-    <div className="auth-root auth-enter">
-      <div className="auth-bg-layer" aria-hidden="true">
-        <div className="mesh-gradient">
-          <div className="blob blob-1" />
-          <div className="blob blob-2" />
-          <div className="blob blob-3" />
+    <span
+      className={`as-chip as-chip-${status}`}
+      style={{ "--as-sd": delay }}
+      role="status"
+    >
+      {children}
+    </span>
+  );
+}
+
+/* ---------- Left visual: mini CodeArena workspace ----------
+   One shared composition; login / register only differ in the
+   status sequence that plays inside the editor card.           */
+function WorkspaceVisual({ t, mode }) {
+  const isLogin = mode === "login";
+  return (
+    <div className="auth-visual" aria-hidden="true">
+      <div className="as-float">
+        <div className="as-code-card">
+          <div className="as-code-head">
+            <span className="as-dot as-dot-r" />
+            <span className="as-dot as-dot-y" />
+            <span className="as-dot as-dot-g" />
+            <span className="as-code-file">{t("auth.code_file")}</span>
+          </div>
+
+          <pre className="as-code-body">
+            {CODE_LINES.map((line) => (
+              <span
+                key={line.text}
+                className="as-code-line"
+                style={{ "--as-chars": `${line.chars}ch`, "--as-d": line.delay }}
+              >
+                {line.text}
+              </span>
+            ))}
+            <span className="as-caret" />
+          </pre>
+
+          <div className="as-code-status">
+            <Chip status="running" delay="2.6s">
+              {t("auth.code_running")}
+            </Chip>
+            <Chip status="accepted" delay="3.6s">
+              ✓ {t("auth.code_accepted")}
+            </Chip>
+            {isLogin ? (
+              <>
+                <Chip status="solved" delay="4.8s">
+                  ✓ {t("auth.split_solved")}
+                </Chip>
+                <Chip status="streak" delay="5.8s">
+                  {t("auth.split_streak")} ✓
+                </Chip>
+              </>
+            ) : (
+              <>
+                <Chip status="xp" delay="4.8s">
+                  {t("auth.code_xp_low")}
+                </Chip>
+                <Chip status="xp" delay="5.8s">
+                  {t("auth.code_xp")}
+                </Chip>
+              </>
+            )}
+          </div>
         </div>
-        <div className="grid-pattern" />
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Left visual: forgot password ---------- */
+function ForgotVisual({ t }) {
+  return (
+    <div className="auth-visual" aria-hidden="true">
+      <div className="as-float">
+        <div className="as-mail-card">
+          <span className="as-mail-icon">
+            <FiLock size={24} />
+          </span>
+          <span className="as-mail-ring" />
+          <span className="as-mail-sent">
+            ✓ {t("auth.split_sent")}
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Brand block for the mobile fallback ---------- */
+function MobileBrand({ variant, t }) {
+  const tag =
+    variant === "register"
+      ? t("auth.split_heading_up")
+      : variant === "forgot"
+        ? t("auth.split_heading_fp")
+        : t("auth.split_heading_in");
+  return (
+    <Link to="/" className="auth-mobile-brand" aria-label="CodeArena home">
+      <Logo size={34} showWordmark wordmarkSize="md" />
+      <span className="auth-mobile-tag">{tag}</span>
+    </Link>
+  );
+}
+
+export default function AuthLayout({ children, variant = "login" }) {
+  const { t } = useTranslation();
+
+  const isRegister = variant === "register";
+  const isForgot = variant === "forgot";
+
+  const badge = isRegister
+    ? t("auth.split_badge_up")
+    : isForgot
+      ? t("auth.split_badge_fp")
+      : t("auth.split_badge_in");
+  const heading = isRegister
+    ? t("auth.split_heading_up")
+    : isForgot
+      ? t("auth.split_heading_fp")
+      : t("auth.split_heading_in");
+  const description = isRegister
+    ? t("auth.split_desc_up")
+    : isForgot
+      ? t("auth.split_desc_fp")
+      : t("auth.split_desc_in");
+
+  const benefits = isRegister
+    ? [
+        t("auth.split_reg_benefit_1"),
+        t("auth.split_reg_benefit_2"),
+        t("auth.split_reg_benefit_3"),
+      ]
+    : isForgot
+      ? [
+          t("auth.split_fp_benefit_1"),
+          t("auth.split_fp_benefit_2"),
+          t("auth.split_fp_benefit_3"),
+        ]
+      : [t("auth.split_benefit_1"), t("auth.split_benefit_2"), t("auth.split_benefit_3")];
+
+  return (
+    <motion.div
+      className="auth-shell"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.4, ease: "easeOut" }}
+    >
+      <div className="landing-bg auth-bg" aria-hidden="true">
+        <div className="landing-bg-mesh" />
+        <div className="landing-bg-grid" />
+        <div className="landing-bg-blobs">
+          <span className="landing-blob landing-blob-1" />
+          <span className="landing-blob landing-blob-2" />
+          <span className="landing-blob landing-blob-3" />
+        </div>
+        <div className="landing-bg-particles auth-bg-particles">
+          {PARTICLES.map((p, i) => (
+            <span
+              key={i}
+              className="landing-particle"
+              style={{
+                left: p.left,
+                animationDelay: p.delay,
+                animationDuration: p.duration,
+                "--p-scale": i % 3 === 0 ? 1.4 : 1,
+              }}
+            />
+          ))}
+        </div>
       </div>
 
-      <div className="auth-theme-toggle">
+      <div className="auth-tools">
         <LanguageSelector />
         <ThemeToggle />
       </div>
 
-      <aside className="auth-left">
-        <div className="auth-left-content">
-          <div className="auth-logo-section">
-            <Logo size={34} showWordmark wordmarkSize="lg" className="auth-logo" />
-          </div>
+      <div className="auth-split">
+        <motion.aside
+          className="auth-left"
+          initial={{ opacity: 0, x: -26 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.6, delay: 0.08, ease: EASE }}
+        >
+          <div className="auth-left-inner">
+            <Link to="/" className="auth-left-logo" aria-label="CodeArena home">
+              <Logo size={32} showWordmark wordmarkSize="md" />
+            </Link>
 
-          <div className="auth-hero">
-            <span className="auth-hero-eyebrow">{t("auth.auth_eyebrow")}</span>
-            <h1 className="auth-hero-title">
-              {t("auth.auth_hero_title")} <span className="accent">{t("auth.auth_hero_title_accent")}</span>
-            </h1>
-            <p className="auth-hero-subtitle">{t("auth.auth_hero_subtitle")}</p>
-          </div>
+            <span className="auth-left-badge">
+              <span className="auth-left-badge-dot" />
+              {badge}
+            </span>
 
-          <div className="auth-illustration-wrapper">
-            <div className="code-editor auth-showcase-editor" aria-hidden="true">
-              <header className="editor-header">
-                <div className="editor-dots">
-                  <span />
-                  <span />
-                  <span />
-                </div>
-                <div className="editor-tabs">
-                  <span className="tab active">Solution.java</span>
-                  <span className="tab">TestCases.java</span>
-                  <span className="tab">README.md</span>
-                </div>
-              </header>
+            <h1 className="auth-left-title">{heading}</h1>
+            <p className="auth-left-desc">{description}</p>
 
-              <div className="editor-content">
-                <div className="line-numbers">
-                  {CODE_LINES.map((line) => (
-                    <span key={line.num} className={line.num === 7 ? "current" : ""}>
-                      {line.num}
-                    </span>
-                  ))}
-                </div>
-                <div className="code-lines">
-                  {CODE_LINES.map((line) => (
-                    <div
-                      key={line.num}
-                      className={`code-line ${line.num === 7 ? "highlight" : ""}`}
-                    >
-                      <span className="indent">{" ".repeat(line.indent * 2)}</span>
-                      {line.tokens.map((token, ti) => (
-                        <span key={ti} className={`token token-${token.type}`}>
-                          {token.text}
-                        </span>
-                      ))}
-                      {line.num === 7 && <span className="cursor" />}
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="editor-status">
-                <div className="status-left">
-                  <span className="badge accepted">Accepted</span>
-                  <span className="divider" />
-                  <span className="stat">
-                    <strong>35 ms</strong>
+            <ul className="auth-left-benefits">
+              {benefits.map((b) => (
+                <li key={b}>
+                  <span className="auth-benefit-icon">
+                    <FiCheck size={13} strokeWidth={3} />
                   </span>
-                  <span className="divider" />
-                  <span className="stat">
-                    <strong>14.2 MB</strong>
-                  </span>
-                  <span className="divider" />
-                  <span className="stat">42/42 tests</span>
+                  <span>{b}</span>
+                </li>
+              ))}
+            </ul>
+
+            {isForgot ? <ForgotVisual t={t} /> : <WorkspaceVisual t={t} mode={variant} />}
+          </div>
+        </motion.aside>
+
+        <motion.section
+          className="auth-panel"
+          initial={{ opacity: 0, x: 30 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.6, delay: 0.14, ease: EASE }}
+        >
+          <div className="auth-panel-inner">
+            <MobileBrand variant={variant} t={t} />
+            <div className="auth-card-float">
+              <div className="auth-card-glass">
+                <div className="auth-card-logo">
+                  <Link to="/" aria-label="CodeArena home">
+                    <Logo size={40} />
+                  </Link>
                 </div>
-                <div className="status-right">
-                  <span className="session-timer">⏱ 42:17</span>
-                </div>
+                {children}
               </div>
             </div>
-
-            <div className="floating-widgets auth-floating-grid">
-              {METRIC_CHIPS.map((w) => (
-                <div key={w.id} className={`floating-widget auth-float-chip ${w.variant}`}>
-                  <span className="widget-icon" aria-hidden>
-                    {w.icon}
-                  </span>
-                  <div className="widget-content">
-                    <span className="widget-value">{w.value}</span>
-                    <span className="widget-label">{w.label}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div className="auth-feature-pills">
-              {FEATURE_PILLS.map((pill) => (
-                <span key={pill.label} className={`auth-feature-pill ${pill.variant}`}>
-                  <span className="dot" aria-hidden />
-                  {pill.label}
-                </span>
-              ))}
-            </div>
+            <motion.p
+              className="auth-foot"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.6, delay: 0.35 }}
+            >
+              © {new Date().getFullYear()} CodeArena
+            </motion.p>
           </div>
-        </div>
-      </aside>
-
-      <main className="auth-right">
-        <div className="auth-card-wrapper">
-          <div className="auth-card-glass">{children}</div>
-        </div>
-      </main>
-    </div>
+        </motion.section>
+      </div>
+    </motion.div>
   );
 }

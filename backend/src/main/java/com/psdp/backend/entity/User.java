@@ -78,6 +78,14 @@ public class User {
     /** Calendar date of the last day the user earned XP (first AC). */
     private LocalDate lastSolvedDate;
 
+    /** Profile picture URL (uploaded via /api/profile/avatar or external link). */
+    @Column(name = "avatar_url", length = 512)
+    private String avatarUrl;
+
+    /** True once an admin approved at least one assessment for this creator. */
+    @Column(name = "verified_creator")
+    private Boolean verifiedCreator = false;
+
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;

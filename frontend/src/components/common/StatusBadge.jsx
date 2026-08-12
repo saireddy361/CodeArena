@@ -1,22 +1,22 @@
 export default function StatusBadge({ status }) {
-  let cls = "secondary";
+  let cls = "badge-muted";
 
   switch (status) {
     case "ACCEPTED":
-      cls = "success";
+      cls = "badge-success";
       break;
     case "WRONG_ANSWER":
-      cls = "danger";
+      cls = "badge-error";
       break;
     case "PENDING":
-      cls = "warning";
+      cls = "badge-warning";
       break;
     case "COMPILATION_ERROR":
-      cls = "dark";
+      cls = "badge-muted";
       break;
     default:
-      cls = "secondary";
+      cls = "badge-muted";
   }
 
-  return <span className={`badge bg-${cls}`}>{status.replaceAll("_", " ")}</span>;
+  return <span className={`badge ${cls}`}>{status.replaceAll("_", " ")}</span>;
 }

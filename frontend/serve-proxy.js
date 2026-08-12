@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DIST = path.join(__dirname, 'dist');
 const PORT = 5173;
-const BACKEND = 'http://localhost:8080';
+const BACKEND = 'http://localhost:8081';
 
 const MIME = {
   '.html': 'text/html',

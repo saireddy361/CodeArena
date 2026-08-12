@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 import Editor from "@monaco-editor/react";
 import api from "../../api/axios";
@@ -38,6 +39,7 @@ function formatTime(sec) {
 export default function ContestArena() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const [detail, setDetail] = useState(null);
   const [activePid, setActivePid] = useState(null);
   const [language, setLanguage] = useState("Python");
@@ -72,12 +74,12 @@ export default function ContestArena() {
       return;
     }
     if (!data?.room?.isParticipant) {
-      notify.error("Join the contest first");
+      notify.error(t("contests.arena.join_first"));
       navigate(`/contests/${id}`);
       return;
     }
     if (data?.me?.finished) {
-      notify.success("You have finished this contest");
+      notify.success(t("contests.arena.finished_contest"));
       navigate(`/contests/${id}/results`);
       return;
     }
@@ -105,7 +107,7 @@ export default function ContestArena() {
 
   useEffect(() => {
     load().catch((e) => {
-      notify.error(e.response?.data?.message || "Failed to load contest");
+      notify.error(e.response?.data?.message || t("contests.arena.load_failed"));
       navigate("/contests");
     });
   }, [load, navigate]);
@@ -128,7 +130,7 @@ export default function ContestArena() {
     if (remaining === 0 && !endedRef.current) {
       endedRef.current = true;
       api.post(`/rooms/${id}/finish`).finally(() => {
-        notify.success("Time is up — contest submitted");
+        notify.success(t("contests.arena.time_up"));
         navigate(`/contests/${id}/results`);
       });
     }
@@ -155,12 +157,12 @@ export default function ContestArena() {
         if (data?.autoSubmitted) {
           endedRef.current = true;
           setWarn(null);
-          notify.error("Anti-cheat: contest auto-submitted");
+          notify.error(t("contests.arena.auto_submitted"));
           navigate(`/contests/${id}/results`);
         } else {
           setWarn(
             data?.message ||
-              "Warning! You left the contest window. One more violation will auto-submit."
+              t("contests.arena.warn_left_window")
           );
         }
       } catch {
@@ -229,7 +231,7 @@ export default function ContestArena() {
     if (!problem) return;
     try {
       setRunning(true);
-      setOutput("Running sample…");
+      setOutput(t("contests.arena.running_sample"));
       const res = await api.post("/code/run", {
         language,
         sourceCode: code,
@@ -238,9 +240,9 @@ export default function ContestArena() {
       const d = res.data || {};
       const err = (d.error || "").trim();
       const out = (d.output || "").trim();
-      setOutput(err ? err + (out ? `\n${out}` : "") : out || "(no output)");
+      setOutput(err ? err + (out ? `\n${out}` : "") : out || t("contests.arena.no_output"));
     } catch (e) {
-      setOutput(e.response?.data?.message || "Run failed");
+      setOutput(e.response?.data?.message || t("contests.arena.run_failed"));
     } finally {
       setRunning(false);
     }
@@ -257,15 +259,20 @@ export default function ContestArena() {
       });
       const d = res.data?.data;
       setOutput(
-        `${d?.status}\nPassed ${d?.passed}/${d?.total}\n${d?.message || ""}${
-          d?.pointsAwarded ? `\n+${d.pointsAwarded} points` : ""
+        `${d?.status}\n${t("contests.arena.passed_of", {
+          passed: d?.passed,
+          total: d?.total,
+        })}\n${d?.message || ""}${
+          d?.pointsAwarded
+            ? `\n${t("contests.arena.plus_points", { points: d.pointsAwarded })}`
+            : ""
         }`
       );
-      if (d?.status === "ACCEPTED") notify.success("Accepted!");
-      else notify.error(d?.status || "Not accepted");
+      if (d?.status === "ACCEPTED") notify.success(t("contests.arena.accepted"));
+      else notify.error(d?.status || t("contests.arena.not_accepted"));
       load();
     } catch (e) {
-      notify.error(e.response?.data?.message || "Submit failed");
+      notify.error(e.response?.data?.message || t("contests.arena.submit_failed"));
     } finally {
       setSubmitting(false);
     }
@@ -276,7 +283,7 @@ export default function ContestArena() {
       await api.post(`/rooms/${id}/finish`);
       navigate(`/contests/${id}/results`);
     } catch (e) {
-      notify.error(e.response?.data?.message || "Finish failed");
+      notify.error(e.response?.data?.message || t("contests.arena.finish_failed"));
     } finally {
       setShowFinishModal(false);
     }
@@ -286,7 +293,7 @@ export default function ContestArena() {
     return (
       <div className="contest-arena">
         <div className="contest-arena-top">
-          <h1>Loading arena…</h1>
+          <h1>{t("contest.arena_loading")}</h1>
         </div>
       </div>
     );
@@ -298,7 +305,10 @@ export default function ContestArena() {
         <div style={{ minWidth: 0 }}>
           <h1>{detail.room.name}</h1>
           <span className="text-muted" style={{ fontSize: 12, fontWeight: 600 }}>
-            Score {detail.me?.score ?? 0} · Solved {detail.me?.solvedCount ?? 0}
+            {t("contests.arena.score_solved", {
+              score: detail.me?.score ?? 0,
+              solved: detail.me?.solvedCount ?? 0,
+            })}
           </span>
         </div>
         <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
@@ -310,14 +320,14 @@ export default function ContestArena() {
             className="btn btn-outline-secondary btn-sm"
             onClick={() => navigate(`/contests/${id}/leaderboard`)}
           >
-            Board
+            {t("contests.arena.board")}
           </button>
           <button
             type="button"
             className="btn btn-outline-secondary btn-sm"
             onClick={() => setShowFinishModal(true)}
           >
-            Finish
+            {t("contest.finish")}
           </button>
         </div>
       </div>
@@ -335,7 +345,10 @@ export default function ContestArena() {
                 {i + 1}. {p.title}
               </strong>
               <span>
-                {p.points} pts · {p.difficulty}
+                {t("contests.arena.pts", { points: p.points })} ·{" "}
+                {t(`problems.${String(p.difficulty).toLowerCase()}`, {
+                  defaultValue: p.difficulty,
+                })}
                 {p.solvedByMe ? " · ✓" : ""}
               </span>
             </button>
@@ -347,36 +360,43 @@ export default function ContestArena() {
             <>
               <h2>{problem.title}</h2>
               <div className="contest-meta" style={{ marginBottom: 12 }}>
-                <span className="contest-chip">{problem.difficulty}</span>
-                <span className="contest-chip">{problem.points} points</span>
+                <span className="contest-chip">
+                  {t(`problems.${String(problem.difficulty).toLowerCase()}`, {
+                    defaultValue: problem.difficulty,
+                  })}
+                </span>
+                <span className="contest-chip">{t("contests.arena.points", { points: problem.points })}</span>
               </div>
               <MarkdownContent content={problem.description || ""} />
               {problem.inputFormat && (
                 <>
-                  <h3 style={{ marginTop: 16, fontSize: "1rem" }}>Input</h3>
+                  <h3 style={{ marginTop: 16, fontSize: "1rem" }}>{t("sandbox.input")}</h3>
                   <pre style={{ whiteSpace: "pre-wrap" }}>{problem.inputFormat}</pre>
                 </>
               )}
               {problem.outputFormat && (
                 <>
-                  <h3 style={{ marginTop: 12, fontSize: "1rem" }}>Output</h3>
+                  <h3 style={{ marginTop: 12, fontSize: "1rem" }}>{t("sandbox.output")}</h3>
                   <pre style={{ whiteSpace: "pre-wrap" }}>{problem.outputFormat}</pre>
                 </>
               )}
               {problem.sampleInput != null && (
                 <>
-                  <h3 style={{ marginTop: 12, fontSize: "1rem" }}>Sample</h3>
+                  <h3 style={{ marginTop: 12, fontSize: "1rem" }}>{t("contests.arena.sample_heading")}</h3>
                   <pre style={{ whiteSpace: "pre-wrap" }}>
-                    Input:{"\n"}
+                    {t("contests.arena.input_label")}
+                    {"\n"}
                     {problem.sampleInput}
-                    {"\n\n"}Output:{"\n"}
+                    {"\n\n"}
+                    {t("contests.arena.output_label")}
+                    {"\n"}
                     {problem.sampleOutput}
                   </pre>
                 </>
               )}
             </>
           ) : (
-            <p className="text-muted">Select a problem</p>
+            <p className="text-muted">{t("contest.select_problem")}</p>
           )}
         </section>
 
@@ -400,7 +420,7 @@ export default function ContestArena() {
               onClick={run}
               disabled={running || submitting}
             >
-              {running ? "Running…" : "Run sample"}
+              {running ? t("sandbox.running") : t("contests.arena.run_sample")}
             </button>
             <button
               type="button"
@@ -408,7 +428,7 @@ export default function ContestArena() {
               onClick={submit}
               disabled={running || submitting}
             >
-              {submitting ? "Submitting…" : "Submit"}
+              {submitting ? t("contests.arena.submitting") : t("common.submit")}
             </button>
           </div>
           <div className="contest-editor-pane">
@@ -439,9 +459,9 @@ export default function ContestArena() {
                 color: "var(--muted)",
               }}
             >
-              Console
+              {t("contests.arena.console")}
             </div>
-            <pre>{output || "Run sample or submit to see results."}</pre>
+            <pre>{output || t("contests.arena.console_placeholder")}</pre>
           </div>
         </section>
       </div>
@@ -449,10 +469,10 @@ export default function ContestArena() {
       {warn && (
         <div className="contest-warn-modal" role="dialog">
           <div className="contest-warn-box">
-            <h2>Warning!</h2>
+            <h2>{t("contest.warning")}</h2>
             <p>{warn}</p>
             <button type="button" className="btn btn-primary" onClick={() => setWarn(null)}>
-              I understand
+              {t("contests.arena.understand")}
             </button>
           </div>
         </div>
@@ -460,9 +480,9 @@ export default function ContestArena() {
 
       <ConfirmModal
         show={showFinishModal}
-        title="Finish contest"
-        message="Finish and leave this contest? This will submit your final answers."
-        confirmLabel="Finish & leave"
+        title={t("contests.arena.finish_title")}
+        message={t("contests.arena.finish_confirm_msg")}
+        confirmLabel={t("contests.arena.finish_leave")}
         confirmVariant="primary"
         onConfirm={finishContest}
         onCancel={() => setShowFinishModal(false)}

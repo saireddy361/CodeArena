@@ -1,5 +1,7 @@
 package com.psdp.backend.service;
 
+import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -10,11 +12,13 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
+import com.psdp.backend.dto.ActivityEntryDto;
 import com.psdp.backend.dto.BadgeDto;
 import com.psdp.backend.dto.DashboardResponse;
 import com.psdp.backend.dto.LeaderboardResponse;
 import com.psdp.backend.dto.RecentSubmissionDto;
 import com.psdp.backend.entity.Difficulty;
+import com.psdp.backend.entity.SolvedProblem;
 import com.psdp.backend.entity.SubmissionStatus;
 import com.psdp.backend.entity.User;
 import com.psdp.backend.repository.ProblemRepository;
@@ -100,6 +104,8 @@ public class DashboardService {
                         .build())
                 .collect(Collectors.toList());
 
+        List<ActivityEntryDto> activityTimeline = buildActivityTimeline(user.getId());
+
         long rank = 0;
         List<LeaderboardResponse> board = leaderboardService.getLeaderboard("global", "xp", null);
         for (LeaderboardResponse row : board) {
@@ -124,8 +130,7 @@ public class DashboardService {
                 .toList();
 
         return DashboardResponse.builder()
-                .problems(problems)
-                .solved(solved)
+                .problems(problems)                .solved(solved)
                 .submissions(submissions)
                 .accuracy(accuracy)
                 .rank(rank)
@@ -134,6 +139,7 @@ public class DashboardService {
                 .hardSolved(hard)
                 .languageBreakdown(languages)
                 .recentSubmissions(recent)
+                .activityTimeline(activityTimeline)
                 .totalXp(totalXp)
                 .level(level)
                 .xpToNextLevel(XpUtil.xpToNextLevel(totalXp))
@@ -141,5 +147,20 @@ public class DashboardService {
                 .longestStreak(user.getLongestStreak() != null ? user.getLongestStreak() : 0)
                 .badges(badges)
                 .build();
+    }
+
+    private List<ActivityEntryDto> buildActivityTimeline(Long userId) {
+        List<SolvedProblem> solved = solvedProblemRepository.findByUserId(userId);
+        Map<LocalDate, Long> grouped = solved.stream()
+                .filter(s -> s.getSolvedAt() != null)
+                .map(s -> s.getSolvedAt().toLocalDate())
+                .collect(Collectors.groupingBy(d -> d, Collectors.counting()));
+        return grouped.entrySet().stream()
+                .map(e -> ActivityEntryDto.builder()
+                        .date(e.getKey())
+                        .count(e.getValue())
+                        .build())
+                .sorted(Comparator.comparing(ActivityEntryDto::getDate).reversed())
+                .toList();
     }
 }

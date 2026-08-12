@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 import Navbar from "../../components/Navbar";
 import Sidebar from "../../components/Sidebar";
@@ -8,6 +9,7 @@ import { notify } from "../../utils/notify";
 import "../../styles/contest.css";
 
 export default function Rooms() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const role = (localStorage.getItem("role") || "").toUpperCase();
   const isAdmin = role === "ADMIN";
@@ -27,7 +29,7 @@ export default function Rooms() {
       const res = await api.get("/rooms");
       setRooms(res.data?.data || []);
     } catch (e) {
-      notify.error(e.response?.data?.message || "Failed to load rooms");
+      notify.error(e.response?.data?.message || t("contests:rooms.load_failed"));
     } finally {
       setLoading(false);
     }
@@ -40,7 +42,7 @@ export default function Rooms() {
   const join = async (e) => {
     e?.preventDefault?.();
     if (!joinCode.trim()) {
-      notify.error("Enter a room code");
+      notify.error(t("contests:rooms.enter_code"));
       return;
     }
     try {
@@ -50,10 +52,10 @@ export default function Rooms() {
         accessCode: accessCode.trim() || undefined,
       });
       const id = res.data?.data?.room?.id;
-      notify.success("Joined contest room");
+      notify.success(t("contests:rooms.joined_room"));
       if (id) navigate(`/contests/${id}`);
     } catch (err) {
-      notify.error(err.response?.data?.message || "Join failed");
+      notify.error(err.response?.data?.message || t("contests:lobby.join_failed"));
     } finally {
       setJoining(false);
     }
@@ -63,10 +65,10 @@ export default function Rooms() {
     if (!deleteTarget) return;
     try {
       await api.delete(`/rooms/${deleteTarget}`);
-      notify.success("Room deleted");
+      notify.success(t("contests:lobby.room_deleted"));
       load();
     } catch (err) {
-      notify.error(err.response?.data?.message || "Delete failed");
+      notify.error(err.response?.data?.message || t("contests:rooms.delete_failed"));
     } finally {
       setShowDeleteModal(false);
       setDeleteTarget(null);
@@ -77,10 +79,10 @@ export default function Rooms() {
     if (!endTarget) return;
     try {
       await api.post(`/rooms/${endTarget}/end`);
-      notify.success("Contest ended");
+      notify.success(t("contests:lobby.contest_ended"));
       load();
     } catch (err) {
-      notify.error(err.response?.data?.message || "End failed");
+      notify.error(err.response?.data?.message || t("contests:lobby.end_failed"));
     } finally {
       setShowEndModal(false);
       setEndTarget(null);
@@ -94,66 +96,65 @@ export default function Rooms() {
         <Sidebar />
         <div className="page-content user-dashboard">
           <h1 className="page-title">
-            {isAdmin ? "Contest Rooms (Admin)" : "Contest Rooms"}
+            {isAdmin ? t("contests:rooms.title_admin") : t("contests:rooms.title")}
           </h1>
           <p className="page-subtitle">
             {isAdmin
-              ? "Moderate all rooms — start, end, or delete contests. Admins cannot join as participants."
-              : "Create coding contests, invite participants, and run live assessments."}
+              ? t("contests:rooms.admin_subtitle")
+              : t("contests:rooms.subtitle")}
           </p>
 
           <div className="contest-actions-row">
             {!isAdmin && (
               <>
                 <Link to="/contests/create" className="btn btn-primary">
-                  + Create Room
+                  {t("contests:rooms.create_room")}
                 </Link>
                 <Link to="/contests/mine" className="btn btn-outline-secondary">
-                  My Rooms
+                  {t("contests:rooms.my_rooms")}
                 </Link>
               </>
             )}
             {isAdmin && (
-              <span className="contest-chip">Admin moderator mode</span>
+              <span className="contest-chip">{t("contests:rooms.admin_moderator")}</span>
             )}
           </div>
 
           {!isAdmin && (
             <div className="section-card" style={{ marginBottom: 20 }}>
               <div className="section-head">
-                <h3>Join with room code</h3>
+                <h3>{t("contests:rooms.join_title")}</h3>
               </div>
               <form className="section-body contest-actions-row" onSubmit={join}>
                 <input
                   className="form-control"
                   style={{ maxWidth: 180 }}
-                  placeholder="CA-834920"
+                  placeholder={t("contests:rooms.room_code_placeholder")}
                   value={joinCode}
                   onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
                 />
                 <input
                   className="form-control"
                   style={{ maxWidth: 180 }}
-                  placeholder="Secret join code"
+                  placeholder={t("contests:rooms.secret_placeholder")}
                   value={accessCode}
                   onChange={(e) => setAccessCode(e.target.value)}
                   autoComplete="off"
                 />
                 <button className="btn btn-primary" type="submit" disabled={joining}>
-                  {joining ? "Joining…" : "Join"}
+                  {joining ? t("contests:join.joining") : t("contests:rooms.join")}
                 </button>
               </form>
             </div>
           )}
 
           {loading ? (
-            <p className="text-muted">Loading rooms…</p>
+            <p className="text-muted">{t("contests:rooms.loading")}</p>
           ) : rooms.length === 0 ? (
             <div className="section-card">
               <div className="section-body">
                 <p className="text-muted mb-0">
-                  No contest rooms yet. Create one to host interviews, classroom tests,
-                  or practice contests.
+                  {t("contests:rooms.empty")}
                 </p>
               </div>
             </div>
@@ -169,29 +170,29 @@ export default function Rooms() {
                       <span className={`contest-chip status-${r.status}`}>{r.status}</span>
                       <span className={`contest-chip type-${r.roomType}`}>{r.roomType}</span>
                       {r.startTime && r.status === "SCHEDULED" && (
-                        <span className="contest-chip" title="Auto-starts at scheduled time">
+                        <span className="contest-chip" title={t("contests:rooms.auto_start_title")}>
                           ⏱ {new Date(r.startTime).toLocaleString()}
                         </span>
                       )}
                       <span className="contest-chip">{r.roomCode}</span>
                     </div>
                     <h3>{r.name}</h3>
-                    <p>{r.description || "No description"}</p>
+                    <p>{r.description || t("contests:rooms.no_description")}</p>
                     <div className="contest-meta">
-                      <span className="contest-chip">{r.problemCount ?? 0} problems</span>
+                      <span className="contest-chip">{t("contests:rooms.problem_count", { count: r.problemCount ?? 0 })}</span>
                       <span className="contest-chip">
-                        {r.participantCount ?? 0}/{r.maxParticipants} joined
+                        {t("contests:rooms.joined_count", { joined: r.participantCount ?? 0, max: r.maxParticipants })}
                       </span>
-                      <span className="contest-chip">{r.durationMinutes} min</span>
+                      <span className="contest-chip">{t("contests:rooms.minutes", { count: r.durationMinutes })}</span>
                       {r.creatorName && (
-                        <span className="contest-chip">Host: {r.creatorName}</span>
+                        <span className="contest-chip">{t("contests:rooms.host_name", { name: r.creatorName })}</span>
                       )}
                     </div>
                   </Link>
                   {isAdmin && (
                     <div className="contest-actions-row" style={{ marginBottom: 0, marginTop: 8 }}>
                       <Link to={`/contests/${r.id}`} className="btn btn-primary btn-sm">
-                        Manage
+                        {t("contests:rooms.manage")}
                       </Link>
                       {r.status === "RUNNING" && (
                         <button
@@ -203,7 +204,7 @@ export default function Rooms() {
                             setShowEndModal(true);
                           }}
                         >
-                          End
+                          {t("contests:rooms.end")}
                         </button>
                       )}
                       <button
@@ -215,7 +216,7 @@ export default function Rooms() {
                           setShowDeleteModal(true);
                         }}
                       >
-                        Delete
+                        {t("contests:rooms.delete")}
                       </button>
                     </div>
                   )}
@@ -227,9 +228,9 @@ export default function Rooms() {
       </div>
       <ConfirmModal
         show={showDeleteModal}
-        title="Delete room"
-        message="Delete this contest room permanently? This cannot be undone."
-        confirmLabel="Delete"
+        title={t("contests:lobby.delete_room")}
+        message={t("contests:lobby.delete_confirm_msg")}
+        confirmLabel={t("contests:rooms.delete")}
         confirmVariant="danger"
         onConfirm={deleteRoom}
         onCancel={() => {
@@ -239,9 +240,9 @@ export default function Rooms() {
       />
       <ConfirmModal
         show={showEndModal}
-        title="End contest"
-        message="End this contest now for everyone? This cannot be undone."
-        confirmLabel="End contest"
+        title={t("contests:lobby.end_contest")}
+        message={t("contests:rooms.end_confirm_msg")}
+        confirmLabel={t("contests:lobby.end_contest")}
         confirmVariant="danger"
         onConfirm={endRoom}
         onCancel={() => {

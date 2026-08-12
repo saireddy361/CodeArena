@@ -28,6 +28,12 @@ frontend/.env.local
 frontend/.env.*.local
 frontend/*.local
 
+# ===== Local tooling / runtime data (NEVER commit) =====
+.claude/
+.freebuff/
+backend/uploads/
+frontend/scripts/_tr_test.txt
+
 # ===== IDE / OS =====
 .idea/
 .vscode/

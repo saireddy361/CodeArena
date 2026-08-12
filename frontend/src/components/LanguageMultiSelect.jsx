@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { LANGUAGE_OPTIONS } from "../api/assessmentApi";
 
 /**
@@ -10,6 +11,7 @@ export default function LanguageMultiSelect({
   onChange,
   options = LANGUAGE_OPTIONS,
 }) {
+  const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const selected = new Set(value);
 
@@ -31,12 +33,12 @@ export default function LanguageMultiSelect({
       <input
         type="search"
         className="form-control"
-        placeholder="Search languages (e.g. Java)"
+        placeholder={t("comp.langms_search_placeholder")}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        aria-label="Search languages"
+        aria-label={t("comp.langms_search")}
       />
-      <div className="lang-multi-list" role="group" aria-label="Allowed languages">
+      <div className="lang-multi-list" role="group" aria-label={t("comp.langms_allowed")}>
         {filtered.map((lang) => (
           <label key={lang} className="lang-multi-item">
             <input
@@ -49,7 +51,7 @@ export default function LanguageMultiSelect({
         ))}
         {!filtered.length && (
           <p className="text-muted" style={{ margin: 0, padding: 8 }}>
-            No languages match “{query}”
+            {t("comp.langms_no_match", { query })}
           </p>
         )}
       </div>
@@ -61,7 +63,7 @@ export default function LanguageMultiSelect({
               type="button"
               className="lang-chip"
               onClick={() => toggle(l)}
-              title="Remove"
+              title={t("comp.langms_remove")}
             >
               {l} ×
             </button>

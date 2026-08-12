@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import api from "../api/axios";
 import Navbar from "../components/Navbar";
@@ -84,6 +85,7 @@ const PATH_CONFIG = {
 };
 
 export default function SkillPathDetail() {
+  const { t } = useTranslation();
   const { pathName } = useParams();
   const navigate = useNavigate();
   const decodedName = decodeURIComponent(pathName || "");
@@ -107,9 +109,9 @@ export default function SkillPathDetail() {
         const solved = solvedRes.data?.data || solvedRes.data || [];
         setSolvedIds(new Set((Array.isArray(solved) ? solved : []).map((s) => s.problemId || s.id)));
       })
-      .catch(() => notify.error("Failed to load path data"))
+      .catch(() => notify.error(t("skills.load_failed")))
       .finally(() => setLoading(false));
-  }, []);
+  }, [t]);
 
   const { milestones, filteredProblems, progress } = useMemo(() => {
     if (!config || allProblems.length === 0) {
@@ -142,9 +144,9 @@ export default function SkillPathDetail() {
         <div className="page-shell">
           <Sidebar />
           <div className="page-content" style={{ display: "flex", alignItems: "center", justifyContent: "center", flexDirection: "column", gap: 16, paddingTop: 80 }}>
-            <h2>Skill Path Not Found</h2>
-            <p className="text-muted">The skill path "{decodedName}" does not exist.</p>
-            <button className="btn btn-primary" onClick={() => navigate("/profile")}>Back to Profile</button>
+            <h2>{t("skills.not_found")}</h2>
+            <p className="text-muted">{t("skills.not_found_desc", { path: decodedName })}</p>
+            <button className="btn btn-primary" onClick={() => navigate("/profile")}>{t("skills.back_profile")}</button>
           </div>
         </div>
       </>
@@ -158,16 +160,16 @@ export default function SkillPathDetail() {
         <Sidebar />
         <div className="page-content">
           <div className="asmt-page" style={{ maxWidth: 960 }}>
-            <button className="btn btn-ghost" onClick={() => navigate("/profile?tab=skill-paths")} style={{ marginBottom: 16 }}>← Back to Skill Paths</button>
+            <button className="btn btn-ghost" onClick={() => navigate("/profile?tab=skill-paths")} style={{ marginBottom: 16 }}>{t("skills.back_paths")}</button>
 
             <header className="asmt-host-hero">
               <div className="asmt-host-hero-info">
                 <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 8 }}>
                   <span style={{ fontSize: "2.5rem" }}>{config.icon}</span>
-                  <h1 className="asmt-host-hero-title" style={{ margin: 0 }}>{decodedName} Path</h1>
+                  <h1 className="asmt-host-hero-title" style={{ margin: 0 }}>{t("skills.path_title", { path: decodedName })}</h1>
                 </div>
                 <p className="asmt-brand-line">
-                  {progress.completed} of {progress.total} milestones completed · {progress.pct}% complete
+                  {t("skills.progress_line", { current: progress.completed, total: progress.total, pct: progress.pct })}
                 </p>
                 <div className="skill-path-bar" style={{ maxWidth: 400, marginTop: 8 }}>
                   <div className="skill-path-bar-fill" style={{ width: `${progress.pct}%` }} />
@@ -175,13 +177,13 @@ export default function SkillPathDetail() {
               </div>
               <div className="asmt-host-hero-actions">
                 <button className="btn btn-primary btn-sm" onClick={() => window.scrollTo({ top: document.querySelector(".skill-path-problems-section")?.offsetTop || 0, behavior: "smooth" })}>
-                  View Problems
+                  {t("skills.view_problems")}
                 </button>
               </div>
             </header>
 
             <section className="asmt-form-section" style={{ marginBottom: 18 }}>
-              <h2><span style={{ fontSize: "1.2rem", marginRight: 8 }}>🏁</span>Milestones</h2>
+              <h2><span style={{ fontSize: "1.2rem", marginRight: 8 }}>🏁</span>{t("skills.milestones")}</h2>
               <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
                 {milestones.map((m, i) => (
                   <div key={i} className={`skill-path-milestone-card ${m.completed ? "completed" : ""}`} style={{
@@ -200,13 +202,13 @@ export default function SkillPathDetail() {
                     <div style={{ flex: 1 }}>
                       <div style={{ fontWeight: 700, color: "var(--heading)", marginBottom: 2 }}>{m.title}</div>
                       <div style={{ fontSize: "0.8rem", color: "var(--text-muted)" }}>
-                        {m.solvedCount} / {m.minProblems} problems solved
-                        {m.matching.length > 0 && ` · ${m.matching.length} available`}
+                        {t("skills.milestone_solved", { solved: m.solvedCount, min: m.minProblems })}
+                        {m.matching.length > 0 && ` · ${t("skills.available_count", { count: m.matching.length })}`}
                       </div>
                     </div>
                     <div style={{ textAlign: "right", flexShrink: 0 }}>
                       <div style={{ fontWeight: 700, fontSize: "0.85rem", color: m.completed ? "var(--color-accent)" : "var(--text-muted)" }}>
-                        {m.completed ? "Completed" : `${m.solvedCount}/${m.minProblems}`}
+                        {m.completed ? t("skills.completed") : `${m.solvedCount}/${m.minProblems}`}
                       </div>
                       <div className="skill-path-bar" style={{ width: 80, height: 6, marginTop: 4 }}>
                         <div className="skill-path-bar-fill" style={{ width: `${Math.min((m.solvedCount / m.minProblems) * 100, 100)}%`, background: "var(--color-primary)" }} />
@@ -218,15 +220,15 @@ export default function SkillPathDetail() {
             </section>
 
             <section className="asmt-form-section skill-path-problems-section" style={{ marginBottom: 18 }}>
-              <h2><span style={{ fontSize: "1.2rem", marginRight: 8 }}>📝</span>Path Problems ({filteredProblems.length})</h2>
+              <h2><span style={{ fontSize: "1.2rem", marginRight: 8 }}>📝</span>{t("skills.path_problems", { count: filteredProblems.length })}</h2>
               <p className="text-muted" style={{ fontSize: "0.85rem", marginTop: -12, marginBottom: 16 }}>
-                Problems filtered for the {decodedName} path. Complete milestones to earn the certificate.
+                {t("skills.path_filtered", { path: decodedName })}
               </p>
               {filteredProblems.length === 0 ? (
                 <div className="asmt-empty" style={{ border: "none" }}>
                   <div className="asmt-empty-icon">📭</div>
-                  <h3 className="asmt-empty-title">No problems match this path</h3>
-                  <p className="asmt-empty-text">Check back later as more problems are added.</p>
+                  <h3 className="asmt-empty-title">{t("skills.no_problems")}</h3>
+                  <p className="asmt-empty-text">{t("skills.no_problems_sub")}</p>
                 </div>
               ) : (
                 <div className="asmt-table-wrap">
@@ -234,10 +236,10 @@ export default function SkillPathDetail() {
                     <thead>
                       <tr>
                         <th>#</th>
-                        <th>Title</th>
-                        <th>Difficulty</th>
-                        <th>Topics</th>
-                        <th>Status</th>
+                        <th>{t("problems.title_col")}</th>
+                        <th>{t("problems.difficulty")}</th>
+                        <th>{t("problems.topics")}</th>
+                        <th>{t("problems.status")}</th>
                         <th></th>
                       </tr>
                     </thead>
@@ -259,11 +261,11 @@ export default function SkillPathDetail() {
                               )) : "—"}
                             </td>
                             <td>
-                              {solved ? <span className="badge badge-success">Solved</span> : <span className="badge badge-muted">Pending</span>}
+                              {solved ? <span className="badge badge-success">{t("problems.solved")}</span> : <span className="badge badge-muted">{t("problems.todo")}</span>}
                             </td>
                             <td>
                               <Link to={`/problems/${p.id}`} className="btn btn-outline-secondary btn-sm">
-                                Solve
+                                {t("problems.solve")}
                               </Link>
                             </td>
                           </tr>
@@ -276,21 +278,21 @@ export default function SkillPathDetail() {
             </section>
 
             <section className="asmt-form-section">
-              <h2><span style={{ fontSize: "1.2rem", marginRight: 8 }}>🏅</span>Certificate</h2>
+              <h2><span style={{ fontSize: "1.2rem", marginRight: 8 }}>🏅</span>{t("skills.certificate")}</h2>
               {progress.pct === 100 ? (
                 <div style={{ textAlign: "center", padding: "24px 0" }}>
                   <div style={{ fontSize: "3rem", marginBottom: 12 }}>🏆</div>
-                  <h3>Path Completed!</h3>
-                  <p className="text-muted">You have completed all milestones. Your certificate is ready.</p>
+                  <h3>{t("skills.path_completed")}</h3>
+                  <p className="text-muted">{t("skills.cert_ready")}</p>
                   <button className="btn btn-primary" onClick={() => navigate("/profile?tab=certificates")}>
-                    View Certificate
+                    {t("skills.view_cert")}
                   </button>
                 </div>
               ) : (
                 <div style={{ textAlign: "center", padding: "24px 0" }}>
                   <div style={{ fontSize: "3rem", marginBottom: 12, opacity: 0.4 }}>📜</div>
-                  <h3 style={{ color: "var(--text-muted)" }}>Complete all milestones to earn the certificate</h3>
-                  <p className="text-muted">{progress.completed} of {progress.total} milestones completed</p>
+                  <h3 style={{ color: "var(--text-muted)" }}>{t("skills.complete_hint")}</h3>
+                  <p className="text-muted">{t("skills.milestones_completed", { current: progress.completed, total: progress.total })}</p>
                 </div>
               )}
             </section>

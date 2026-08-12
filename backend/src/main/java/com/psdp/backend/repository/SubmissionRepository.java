@@ -58,4 +58,21 @@ public interface SubmissionRepository extends JpaRepository<Submission, Long> {
             @Param("userId") Long userId,
             @Param("status") SubmissionStatus status,
             @Param("difficulty") com.psdp.backend.entity.Difficulty difficulty);
+
+    @Query("""
+        SELECT s.language, COUNT(s)
+        FROM Submission s
+        WHERE s.status = :status
+        GROUP BY s.language
+        """)
+    List<Object[]> countByLanguageForStatus(@Param("status") SubmissionStatus status);
+
+    @Query("""
+        SELECT s.problem.title, COUNT(s)
+        FROM Submission s
+        WHERE s.status = :status
+        GROUP BY s.problem.title
+        ORDER BY COUNT(s) DESC
+        """)
+    List<Object[]> countByProblemForStatus(@Param("status") SubmissionStatus status);
 }

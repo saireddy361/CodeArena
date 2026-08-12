@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 import api from "../api/axios";
 import Editor from "@monaco-editor/react";
@@ -64,6 +65,7 @@ function readUserSplit(key, fallback, min, max) {
 }
 
 export default function ProblemDetails() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { id } = useParams();
   const [problem, setProblem] = useState(null);
@@ -127,7 +129,7 @@ export default function ProblemDetails() {
       setLoadError(null);
       const res = await api.get(`/problems/${id}`);
       const p = res.data.data;
-      if (!p) { setLoadError("Problem not found"); return; }
+      if (!p) { setLoadError(t("problems.details_not_found", { ns: "problems" })); return; }
       setProblem(p);
 
       const nextTemplates = { ...DEFAULT_TEMPLATES };
@@ -148,11 +150,11 @@ export default function ProblemDetails() {
       }
     } catch (err) {
       console.log(err);
-      const msg = err.response?.data?.message || err.message || "Failed to load problem";
+      const msg = err.response?.data?.message || err.message || t("problems.details_load_failed", { ns: "problems" });
       setLoadError(msg);
       notify.error(msg);
     }
-  }, [id]);
+  }, [id, t]);
 
   const scrollToResults = useCallback(() => {
     requestAnimationFrame(() => {
@@ -172,7 +174,7 @@ export default function ProblemDetails() {
     try {
       runningRef.current = true;
       setRunning(true);
-      setOutput("Running...");
+      setOutput(t("problems.editor_output_running", { ns: "problems" }));
       setTestResults([]);
       setBottomTab(stdin.trim() !== "" ? "output" : "tests");
       scrollToResults();
@@ -204,7 +206,12 @@ export default function ProblemDetails() {
       scrollToResults();
     } catch (err) {
       console.log(err);
-      setOutput("Unable to execute code.");
+      const detail = err.response?.data?.message || err.message;
+      setOutput(
+        detail && !detail.startsWith("Request failed")
+          ? detail
+          : t("problems.editor_unable_execute", { ns: "problems" })
+      );
       setTestResults([]);
       setBottomTab("output");
       scrollToResults();
@@ -212,17 +219,17 @@ export default function ProblemDetails() {
       runningRef.current = false;
       setRunning(false);
     }
-  }, [scrollToResults]);
+  }, [scrollToResults, t]);
 
   const requestSubmit = useCallback(() => {
     const { problem: p, code: src } = stateRef.current;
     if (!p || submittingRef.current || runningRef.current) return;
     if (!src?.trim()) {
-      notify.error("Write some code before submitting");
+      notify.error(t("problems.submit_write_code", { ns: "problems" }));
       return;
     }
     setShowSubmitConfirm(true);
-  }, []);
+  }, [t]);
 
   const dismissResult = useCallback(() => {
     setJudgeResult(null);
@@ -251,21 +258,21 @@ export default function ProblemDetails() {
       requestAnimationFrame(() => layoutEditor());
 
       if (data?.firstSolve && data?.xpAwarded > 0) {
-        notify.success(`+${data.xpAwarded} XP! Total: ${data.totalScore} XP`);
+        notify.success(t("problems.xp_earned_toast", { ns: "problems", earned: data.xpAwarded, total: data.totalScore }));
       }
       if (data?.newBadges?.length) {
-        data.newBadges.forEach((b) => notify.success(`Badge unlocked: ${b}`));
+        data.newBadges.forEach((b) => notify.success(t("problems.badge_unlocked", { ns: "problems", badge: b })));
       }
 
       loadProblem();
     } catch (err) {
       console.log(err);
-      notify.error("Submission Failed");
+      notify.error(t("problems.submit_failed", { ns: "problems" }));
     } finally {
       submittingRef.current = false;
       setSubmitting(false);
     }
-  }, [loadProblem]);
+  }, [loadProblem, t]);
 
   const resetCode = () => {
     setCode(templates[language]);
@@ -286,7 +293,7 @@ export default function ProblemDetails() {
       const next = !prev;
       try {
         localStorage.setItem(SPLIT_COLLAPSED_KEY, String(next));
-      } catch {}
+      } catch { /* best-effort */ }
       return next;
     });
     requestAnimationFrame(() => layoutEditor());
@@ -307,6 +314,7 @@ export default function ProblemDetails() {
       if (!isMod || e.key !== "Enter") return;
       const tag = e.target?.tagName?.toLowerCase();
       if (tag === "textarea" && !e.target.closest(".monaco-editor")) {
+        // ignore Enter from plain textareas
       }
       e.preventDefault();
       e.stopPropagation();
@@ -361,7 +369,7 @@ export default function ProblemDetails() {
       setLeftPct(pct);
       try {
         localStorage.setItem(SPLIT_H_KEY, String(pct));
-      } catch {}
+      } catch { /* best-effort */ }
     }
     layoutEditor();
   };
@@ -397,7 +405,7 @@ export default function ProblemDetails() {
       h = Math.min(h, maxByParent);
       try {
         localStorage.setItem(SPLIT_V_KEY, String(h));
-      } catch {}
+      } catch { /* best-effort */ }
     }
     layoutEditor();
   };
@@ -420,14 +428,14 @@ export default function ProblemDetails() {
       const res = await api.post(`/problems/${id}/hints/unlock`);
       const data = res.data.data;
       if (data?.hintText) {
-        notify.success(`Hint ${data.hintNumber} unlocked`);
+        notify.success(t("problems.hint_unlocked", { ns: "problems", n: data.hintNumber }));
       } else {
-        notify.info("No more hints available");
+        notify.info(t("problems.hints_no_more", { ns: "problems" }));
       }
       await loadProblem();
     } catch (err) {
       console.log(err);
-      notify.error("Could not unlock hint");
+      notify.error(t("problems.hints_unlock_failed", { ns: "problems" }));
     } finally {
       setUnlockingHint(false);
     }
@@ -437,9 +445,9 @@ export default function ProblemDetails() {
     return (
       <div
         className="d-flex justify-content-center align-items-center"
-        style={{ height: "100vh", background: "var(--neu-bg)" }}
+        style={{ height: "100vh", background: "var(--bg)" }}
       >
-        <div className="spinner-border text-primary" role="status"></div>
+        <div className="spinner spinner-primary" role="status"></div>
       </div>
     );
 
@@ -447,17 +455,17 @@ export default function ProblemDetails() {
     return (
       <div
         className="d-flex justify-content-center align-items-center"
-        style={{ height: "100vh", background: "var(--neu-bg)", flexDirection: "column", gap: 16 }}
+        style={{ height: "100vh", background: "var(--bg)", flexDirection: "column", gap: "var(--space-4)" }}
       >
         <div style={{ fontSize: "2.5rem" }}>⚠️</div>
-        <h3 style={{ color: "var(--heading)", margin: 0 }}>Unable to load problem</h3>
+        <h3 style={{ color: "var(--heading)", margin: 0 }}>{t("problems.details_unable_load", { ns: "problems" })}</h3>
         <p style={{ color: "var(--text-muted)", maxWidth: 400, textAlign: "center" }}>{loadError}</p>
         <div className="d-flex gap-2">
           <button className="btn btn-primary" onClick={() => { setLoadError(null); loadProblem({ resetCode: true }); }}>
-            Retry
+            {t("problems.details_retry", { ns: "problems" })}
           </button>
           <button className="btn btn-outline-secondary" onClick={() => navigate("/problems")}>
-            Back to problems
+            {t("problems.details_back_to_problems", { ns: "problems" })}
           </button>
         </div>
       </div>
@@ -465,10 +473,10 @@ export default function ProblemDetails() {
 
   const diffClass =
     problem.difficulty === "EASY"
-      ? "badge bg-success"
+      ? "badge badge-easy"
       : problem.difficulty === "MEDIUM"
-      ? "badge bg-warning text-dark"
-      : "badge bg-danger";
+      ? "badge badge-medium"
+      : "badge badge-hard";
 
   const hintsUnlocked = problem.hintsUnlocked ?? 0;
   const hintsAvailable = problem.hintsAvailable ?? 0;
@@ -490,14 +498,14 @@ export default function ProblemDetails() {
             className="btn btn-outline-secondary btn-sm"
             onClick={() => navigate("/problems")}
           >
-            ← Back
+            {t("problems.details_back", { ns: "problems" })}
           </button>
           <h3>{problem.title}</h3>
           <span className={diffClass}>{problem.difficulty}</span>
           {problem.points != null && (
-            <span className="badge bg-info text-dark">{problem.points} XP</span>
+            <span className="badge badge-primary">{problem.points} {t("problems.xp")}</span>
           )}
-          {problem.solved && <span className="badge bg-success">Solved</span>}
+          {problem.solved && <span className="badge badge-success">{t("problems.solved")}</span>}
         </div>
         <ThemeToggle />
       </div>
@@ -516,42 +524,42 @@ export default function ProblemDetails() {
                 className={`btn btn-sm ${activeTab === "description" ? "active-tab" : ""}`}
                 onClick={() => setActiveTab("description")}
               >
-                Description
+                {t("problems.details_description", { ns: "problems" })}
               </button>
               <button
                 className={`btn btn-sm ${activeTab === "hints" ? "active-tab" : ""}`}
                 onClick={() => setActiveTab("hints")}
               >
-                Hints ({hintsUnlocked}/{hintsAvailable})
+                {t("problems.details_hints", { ns: "problems", unlocked: hintsUnlocked, available: hintsAvailable })}
               </button>
               <button
                 className={`btn btn-sm ${activeTab === "editorial" ? "active-tab" : ""}`}
                 onClick={() => setActiveTab("editorial")}
               >
-                Editorial
+                {t("problems.editorial")}
               </button>
             </div>
 
             {activeTab === "description" && (
               <>
-                <h5>Description</h5>
+                <h5>{t("problems.details_description", { ns: "problems" })}</h5>
                 <MarkdownContent content={problem.description} />
                 <hr />
-                <h5>Input Format</h5>
+                <h5>{t("problems.details_input_format", { ns: "problems" })}</h5>
                 <MarkdownContent content={problem.inputFormat} />
                 <hr />
-                <h5>Output Format</h5>
+                <h5>{t("problems.details_output_format", { ns: "problems" })}</h5>
                 <MarkdownContent content={problem.outputFormat} />
                 <hr />
-                <h5>Constraints</h5>
+                <h5>{t("problems.details_constraints", { ns: "problems" })}</h5>
                 <div className="problem-constraints">
                   <MarkdownContent content={problem.constraints || "—"} />
                 </div>
-                <h5>Sample Input</h5>
+                <h5>{t("problems.details_sample_input", { ns: "problems" })}</h5>
                 <div className="problem-code-block">
                   <pre className="mb-0">{problem.sampleInput}</pre>
                 </div>
-                <h5>Sample Output</h5>
+                <h5>{t("problems.details_sample_output", { ns: "problems" })}</h5>
                 <div className="problem-code-block">
                   <pre className="mb-0">{problem.sampleOutput}</pre>
                 </div>
@@ -561,14 +569,14 @@ export default function ProblemDetails() {
             {activeTab === "hints" && (
               <div>
                 <p className="text-muted">
-                  Hints unlock one at a time. Use them only when you are stuck.
+                  {t("problems.details_hints_intro", { ns: "problems" })}
                 </p>
                 {unlockedHints.length === 0 && (
-                  <p className="text-secondary">No hints unlocked yet.</p>
+                  <p className="text-secondary">{t("problems.details_hints_none", { ns: "problems" })}</p>
                 )}
                 {unlockedHints.map((h) => (
                   <div key={h.n} className="hint-card mb-3">
-                    <h6>Hint {h.n}</h6>
+                    <h6>{t("problems.details_hint_n", { ns: "problems", n: h.n })}</h6>
                     <MarkdownContent content={h.text} />
                   </div>
                 ))}
@@ -578,12 +586,12 @@ export default function ProblemDetails() {
                     onClick={unlockHint}
                     disabled={unlockingHint}
                   >
-                    {unlockingHint ? "Unlocking…" : `Unlock Hint ${hintsUnlocked + 1}`}
+                    {unlockingHint ? t("problems.details_unlocking", { ns: "problems" }) : t("problems.details_unlock_hint_n", { ns: "problems", n: hintsUnlocked + 1 })}
                   </button>
                 ) : hintsAvailable === 0 ? (
-                  <p className="text-muted">No hints available for this problem.</p>
+                  <p className="text-muted">{t("problems.details_hints_unavailable", { ns: "problems" })}</p>
                 ) : (
-                  <p className="text-success">All hints unlocked.</p>
+                  <p className="text-success">{t("problems.details_hints_all", { ns: "problems" })}</p>
                 )}
               </div>
             )}
@@ -592,16 +600,16 @@ export default function ProblemDetails() {
               <div>
                 {problem.editorialUnlocked ? (
                   <>
-                    <h5>Explanation</h5>
+                    <h5>{t("problems.details_explanation", { ns: "problems" })}</h5>
                     <MarkdownContent content={problem.editorialExplanation || "—"} />
                     <hr />
-                    <h5>Algorithm</h5>
+                    <h5>{t("problems.details_algorithm", { ns: "problems" })}</h5>
                     <MarkdownContent content={problem.editorialAlgorithm || "—"} />
                     <hr />
-                    <h5>Complexity</h5>
+                    <h5>{t("problems.details_complexity", { ns: "problems" })}</h5>
                     <MarkdownContent content={problem.editorialComplexity || "—"} />
                     <hr />
-                    <h5>Reference Solution</h5>
+                    <h5>{t("problems.details_reference_solution", { ns: "problems" })}</h5>
                     <div className="problem-code-block">
                       <pre className="mb-0">
                         {problem.editorialSolution || "—"}
@@ -610,16 +618,16 @@ export default function ProblemDetails() {
                   </>
                 ) : (
                   <div className="editorial-locked">
-                    <h5>🔒 Editorial Locked</h5>
+                    <h5>{t("problems.details_editorial_locked", { ns: "problems" })}</h5>
                     <p className="text-muted">
-                      Unlock by solving the problem, or after{" "}
+                      {t("problems.details_editorial_unlock_before", { ns: "problems" })}{" "}
                       <strong>
                         {problem.editorialFailThreshold ?? 3}
                       </strong>{" "}
-                      failed attempts.
+                      {t("problems.details_editorial_unlock_after", { ns: "problems" })}
                     </p>
                     <p>
-                      Failed attempts so far:{" "}
+                      {t("problems.details_failed_attempts_so_far", { ns: "problems" })}{" "}
                       <strong>{problem.failCount ?? 0}</strong> /{" "}
                       {problem.editorialFailThreshold ?? 3}
                     </p>
@@ -634,7 +642,7 @@ export default function ProblemDetails() {
           className="problem-splitter-h"
           role="separator"
           aria-orientation="vertical"
-          aria-label="Resize description and editor panels"
+          aria-label={t("problems.details_split_aria", { ns: "problems" })}
           aria-valuenow={Math.round(leftPct)}
           tabIndex={0}
           onPointerDown={onHSplitterDown}
@@ -645,7 +653,7 @@ export default function ProblemDetails() {
             setLeftPct(LEFT_DEFAULT_PCT);
             try {
               localStorage.setItem(SPLIT_H_KEY, String(LEFT_DEFAULT_PCT));
-            } catch {}
+            } catch { /* best-effort */ }
             layoutEditor();
           }}
           onKeyDown={(e) => {
@@ -655,7 +663,7 @@ export default function ProblemDetails() {
                 const next = Math.max(LEFT_MIN_PCT, p - 2);
                 try {
                   localStorage.setItem(SPLIT_H_KEY, String(next));
-                } catch {}
+                } catch { /* best-effort */ }
                 return next;
               });
               layoutEditor();
@@ -665,7 +673,7 @@ export default function ProblemDetails() {
                 const next = Math.min(LEFT_MAX_PCT, p + 2);
                 try {
                   localStorage.setItem(SPLIT_H_KEY, String(next));
-                } catch {}
+                } catch { /* best-effort */ }
                 return next;
               });
               layoutEditor();
@@ -693,13 +701,13 @@ export default function ProblemDetails() {
               <option>JavaScript</option>
             </select>
             <button className="btn btn-sm" type="button" onClick={resetCode}>
-              Reset Code
+              {t("problems.editor_reset_code", { ns: "problems" })}
             </button>
             <button
               className="btn btn-sm btn-outline-secondary"
               type="button"
               onClick={toggleBottomPanel}
-              title={bottomCollapsed ? "Show panel (Ctrl+`)" : "Hide panel (Ctrl+`)"}
+                title={bottomCollapsed ? t("problems.editor_show_panel", { ns: "problems" }) : t("problems.editor_hide_panel", { ns: "problems" })}
               style={{ marginLeft: "auto" }}
             >
               {bottomCollapsed ? "⊡" : "▃"}
@@ -711,7 +719,7 @@ export default function ProblemDetails() {
               disabled={running || submitting}
               style={{ minWidth: 90 }}
             >
-              {running ? "Running…" : "▶ Run"}
+              {running ? t("problems.editor_running", { ns: "problems" }) : t("problems.editor_run", { ns: "problems" })}
             </button>
             <button
               type="button"
@@ -720,7 +728,7 @@ export default function ProblemDetails() {
               disabled={running || submitting}
               style={{ minWidth: 90 }}
             >
-              {submitting ? "Submitting…" : "✓ Submit"}
+              {submitting ? t("problems.editor_submitting", { ns: "problems" }) : t("problems.editor_submit", { ns: "problems" })}
             </button>
           </div>
 
@@ -769,7 +777,7 @@ export default function ProblemDetails() {
               type="button"
               onClick={() => setShowCustomInput(!showCustomInput)}
             >
-              {showCustomInput ? "Hide Custom Input ▲" : "Custom Input ▼"}
+              {showCustomInput ? t("problems.editor_hide_custom_input", { ns: "problems" }) : t("problems.editor_show_custom_input", { ns: "problems" })}
             </button>
             {showCustomInput && (
               <textarea
@@ -778,10 +786,10 @@ export default function ProblemDetails() {
                 value={customInput}
                 onChange={(e) => setCustomInput(e.target.value)}
                 style={{
-                  background: "#2d2d30",
-                  color: "#eee",
+                  background: "var(--editor-chrome)",
+                  color: "var(--editor-text)",
                   boxShadow: "none",
-                  border: "1px solid #444",
+                  border: "1px solid var(--editor-border)",
                 }}
               />
             )}
@@ -791,7 +799,7 @@ export default function ProblemDetails() {
             className={`problem-splitter-v ${bottomCollapsed ? "is-collapsed" : ""}`}
             role="separator"
             aria-orientation="horizontal"
-            aria-label="Resize editor and test results"
+            aria-label={t("problems.editor_split_aria", { ns: "problems" })}
             aria-valuenow={effectiveBottomPx}
             tabIndex={0}
             onPointerDown={onVSplitterDown}
@@ -802,7 +810,7 @@ export default function ProblemDetails() {
               setBottomPx(BOTTOM_DEFAULT_PX);
               try {
                 localStorage.setItem(SPLIT_V_KEY, String(BOTTOM_DEFAULT_PX));
-              } catch {}
+              } catch { /* best-effort */ }
               layoutEditor();
             }}
           >
@@ -823,7 +831,7 @@ export default function ProblemDetails() {
                 className={`btn ${bottomTab === "tests" ? "active-tab" : ""}`}
                 onClick={() => { setBottomCollapsed(false); setBottomTab("tests"); }}
               >
-                Test Cases
+                {t("problems.test_cases")}
                 {testResults.length > 0 && (
                   <span className="tab-badge">
                     {testResults.filter((t) => t.passed).length}/{testResults.length}
@@ -835,14 +843,14 @@ export default function ProblemDetails() {
                 className={`btn ${bottomTab === "output" ? "active-tab" : ""}`}
                 onClick={() => { setBottomCollapsed(false); setBottomTab("output"); }}
               >
-                Output
+                {t("problems.editor_output_tab", { ns: "problems" })}
               </button>
               <button
                 type="button"
                 className={`btn ${bottomTab === "console" ? "active-tab" : ""}`}
                 onClick={() => { setBottomCollapsed(false); setBottomTab("console"); }}
               >
-                Console
+                {t("problems.editor_console", { ns: "problems" })}
               </button>
               <button
                 type="button"
@@ -850,10 +858,10 @@ export default function ProblemDetails() {
                 onClick={() => { setBottomCollapsed(false); setBottomTab("submission"); }}
                 disabled={!judgeResult}
               >
-                Result
+                {t("problems.editor_result", { ns: "problems" })}
                 {judgeResult && (
                   <span className={`tab-badge ${judgeResult.status === "ACCEPTED" ? "tab-badge-pass" : "tab-badge-fail"}`}>
-                    {judgeResult.status === "ACCEPTED" ? "PASS" : "FAIL"}
+                    {judgeResult.status === "ACCEPTED" ? t("problems.editor_pass", { ns: "problems" }) : t("problems.editor_fail", { ns: "problems" })}
                   </span>
                 )}
               </button>
@@ -862,7 +870,7 @@ export default function ProblemDetails() {
                 type="button"
                 className="btn btn-sm btn-ghost problem-collapse-btn"
                 onClick={toggleBottomPanel}
-                title={bottomCollapsed ? "Show panel (Ctrl+`)" : "Hide panel (Ctrl+`)"}
+              title={bottomCollapsed ? t("problems.editor_show_panel", { ns: "problems" }) : t("problems.editor_hide_panel", { ns: "problems" })}
               >
                 {bottomCollapsed ? "▲" : "▼"}
               </button>
@@ -872,14 +880,14 @@ export default function ProblemDetails() {
               {bottomTab === "tests" && (
                 <div>
                   <h6 className="mb-2" style={{ color: "var(--heading)" }}>
-                    Visible Test Cases
+                    {t("problems.editor_visible_test_cases", { ns: "problems" })}
                   </h6>
                   <div className="mt-2">
                     {testResults.length > 0 ? (
                       testResults.map((test, index) => (
                         <TestCaseCard
                           key={index}
-                          title={`Sample ${index + 1}`}
+                          title={t("problems.editor_sample_n", { ns: "problems", n: index + 1 })}
                           input={test.input}
                           expected={test.expectedOutput}
                           output={test.actualOutput}
@@ -888,7 +896,7 @@ export default function ProblemDetails() {
                       ))
                     ) : (
                       <div className="problem-panel-hint">
-                        Run code to see sample test results.
+                        {t("problems.editor_run_to_see", { ns: "problems" })}
                       </div>
                     )}
                   </div>
@@ -896,14 +904,14 @@ export default function ProblemDetails() {
               )}
               {bottomTab === "output" && (
                 <pre className="problem-panel-output">
-                  {output || "No output yet."}
+                  {output || t("problems.editor_no_output", { ns: "problems" })}
                 </pre>
               )}
               {bottomTab === "console" && (
                 <pre className="problem-panel-output">
-                  Status: {running ? "Running…" : "Ready"}
-                  {"\n"}Language: {language}
-                  {"\n"}Press Run Code or Ctrl+Enter to execute.
+                  {t("problems.editor_status_label", { ns: "problems" })} {running ? t("problems.editor_running", { ns: "problems" }) : t("problems.editor_ready", { ns: "problems" })}
+                  {"\n"}{t("problems.editor_language_label", { ns: "problems" })} {language}
+                  {"\n"}{t("problems.editor_press_run", { ns: "problems" })}
                 </pre>
               )}
               {bottomTab === "submission" && judgeResult && (
@@ -911,36 +919,36 @@ export default function ProblemDetails() {
                   <div className={`submission-compact-header ${judgeResult.status === "ACCEPTED" ? "sc-accepted" : "sc-rejected"}`}>
                     <div className="sc-left">
                       <div className="sc-status">
-                        {judgeResult.status === "ACCEPTED" ? "✓" : "✗"} {judgeResult.status === "ACCEPTED" ? "Accepted" : "Failed"}
+                        {judgeResult.status === "ACCEPTED" ? "✓" : "✗"} {judgeResult.status === "ACCEPTED" ? t("problems.editor_accepted", { ns: "problems" }) : t("problems.editor_failed", { ns: "problems" })}
                       </div>
                       <div className="sc-passed">
-                        {judgeResult.passed ?? 0} / {judgeResult.total ?? 0} test cases passed
+                        {t("problems.editor_tests_passed", { ns: "problems", passed: judgeResult.passed ?? 0, total: judgeResult.total ?? 0 })}
                       </div>
                     </div>
                     {judgeResult.status === "ACCEPTED" && (
-                      <div className="sc-badge sc-badge-pass">Accepted</div>
+                      <div className="sc-badge sc-badge-pass">{t("problems.editor_accepted", { ns: "problems" })}</div>
                     )}
                   </div>
                   <div className="sc-metrics">
                     <div className="sc-metric">
-                      <span className="sc-metric-label">Runtime</span>
+                      <span className="sc-metric-label">{t("problems.editor_runtime", { ns: "problems" })}</span>
                       <span className="sc-metric-value">{judgeResult.runtime != null ? `${judgeResult.runtime} s` : "—"}</span>
                     </div>
                     <div className="sc-metric">
-                      <span className="sc-metric-label">Memory</span>
+                      <span className="sc-metric-label">{t("problems.editor_memory", { ns: "problems" })}</span>
                       <span className="sc-metric-value">{judgeResult.memory != null ? `${judgeResult.memory} MB` : "—"}</span>
                     </div>
                     <div className="sc-metric">
-                      <span className="sc-metric-label">Language</span>
+                      <span className="sc-metric-label">{t("problems.editor_language", { ns: "problems" })}</span>
                       <span className="sc-metric-value">{judgeResult.language || language}</span>
                     </div>
                     <div className="sc-metric">
-                      <span className="sc-metric-label">Execution Time</span>
+                      <span className="sc-metric-label">{t("problems.editor_execution_time", { ns: "problems" })}</span>
                       <span className="sc-metric-value">{judgeResult.runtime != null ? `${judgeResult.runtime} s` : "—"}</span>
                     </div>
                     {judgeResult.xpAwarded > 0 && (
                       <div className="sc-metric sc-metric-xp">
-                        <span className="sc-metric-label">XP Earned</span>
+                        <span className="sc-metric-label">{t("problems.editor_xp_earned", { ns: "problems" })}</span>
                         <span className="sc-metric-value">+{judgeResult.xpAwarded}</span>
                       </div>
                     )}
@@ -955,7 +963,7 @@ export default function ProblemDetails() {
                         className="btn btn-sm btn-ghost sc-toggle-btn"
                         onClick={() => setShowTestDetails((prev) => !prev)}
                       >
-                        {showTestDetails ? "▲ Hide" : "▼ View"} Detailed Test Results
+                        {showTestDetails ? t("problems.editor_hide_details", { ns: "problems" }) : t("problems.editor_view_details", { ns: "problems" })} {t("problems.editor_detailed_test_results", { ns: "problems" })}
                       </button>
                       {showTestDetails && (
                         <div className="sc-details-table-wrap">
@@ -963,9 +971,9 @@ export default function ProblemDetails() {
                             <thead>
                               <tr>
                                 <th>#</th>
-                                <th>Verdict</th>
-                                <th>Time</th>
-                                <th>Memory</th>
+                                <th>{t("problems.editor_verdict", { ns: "problems" })}</th>
+                                <th>{t("problems.editor_time", { ns: "problems" })}</th>
+                                <th>{t("problems.editor_memory", { ns: "problems" })}</th>
                               </tr>
                             </thead>
                             <tbody>
@@ -973,8 +981,8 @@ export default function ProblemDetails() {
                                 <tr key={i}>
                                   <td>{i + 1}</td>
                                   <td>
-                                    <span className={`badge ${t.passed ? "bg-success" : "bg-danger"}`}>
-                                      {t.verdict || (t.passed ? "PASSED" : "FAILED")}
+                                    <span className={`badge ${t.passed ? "badge-success" : "badge-error"}`}>
+                                      {t.verdict || (t.passed ? t("problems.editor_passed_verdict", { ns: "problems" }) : t("problems.editor_failed_verdict", { ns: "problems" }))}
                                     </span>
                                   </td>
                                   <td>{t.runtime != null ? `${t.runtime}s` : "—"}</td>
@@ -990,16 +998,16 @@ export default function ProblemDetails() {
                   {judgeResult.newBadges?.length > 0 && (
                     <div className="sc-badges">
                       {judgeResult.newBadges.map((b, i) => (
-                        <span key={i} className="badge bg-warning text-dark">{b}</span>
+                        <span key={i} className="badge badge-warning">{b}</span>
                       ))}
                     </div>
                   )}
                   <div className="sc-actions">
                     <button type="button" className="btn btn-outline-secondary btn-sm" onClick={dismissResult}>
-                      Continue
+                      {t("problems.editor_continue", { ns: "problems" })}
                     </button>
                     <button type="button" className="btn btn-primary btn-sm" onClick={() => navigate("/submissions")}>
-                      View Submission
+                      {t("problems.editor_view_submission", { ns: "problems" })}
                     </button>
                   </div>
                 </div>
@@ -1011,14 +1019,14 @@ export default function ProblemDetails() {
 
       <ConfirmModal
         show={showSubmitConfirm}
-        title="Submit solution?"
+        title={t("problems.submit_title", { ns: "problems" })}
         message={
           problem
-            ? `Submit your ${language} solution for "${problem.title}"? It will be judged against all hidden test cases.`
-            : "Submit this solution for full judging?"
+            ? t("problems.submit_confirm_msg", { ns: "problems", language, title: problem.title })
+            : t("problems.submit_confirm_fallback", { ns: "problems" })
         }
-        confirmLabel={submitting ? "Submitting…" : "Submit"}
-        cancelLabel="Cancel"
+        confirmLabel={submitting ? t("problems.editor_submitting", { ns: "problems" }) : t("problems.submit")}
+        cancelLabel={t("problems.details_cancel", { ns: "problems" })}
         confirmVariant="primary"
         onConfirm={submitSolution}
         onCancel={() => {

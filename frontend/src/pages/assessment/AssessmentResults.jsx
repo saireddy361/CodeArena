@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 import {
   guestAssessments,
@@ -10,6 +11,7 @@ import "../../styles/assessment.css";
 
 export default function AssessmentResults() {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const [detail, setDetail] = useState(null);
   const [board, setBoard] = useState([]);
 
@@ -35,9 +37,9 @@ export default function AssessmentResults() {
         }
       })
       .catch((e) => {
-        notify.error(e.response?.data?.message || "Could not load results");
+        notify.error(e.response?.data?.message || t("assessments:results_load_failed"));
       });
-  }, [navigate]);
+  }, [navigate, t]);
 
   const me = detail?.me;
   const info = detail?.info;
@@ -46,7 +48,7 @@ export default function AssessmentResults() {
     <div className="asmt-wizard">
       <div className="asmt-wizard-inner" style={{ maxWidth: 720 }}>
         <div className="asmt-wizard-card">
-          <h2>Assessment results</h2>
+          <h2>{t("assessment_page.results_title")}</h2>
           <p className="lead">
             {info?.name}
             {info?.organizationName ? ` · ${info.organizationName}` : ""}
@@ -56,41 +58,41 @@ export default function AssessmentResults() {
             <div className="asmt-stats" style={{ marginBottom: 20 }}>
               <div className="asmt-stat">
                 <strong>{me.score ?? 0}</strong>
-                <span>Score</span>
+                <span>{t("assessment_page.score")}</span>
               </div>
               <div className="asmt-stat">
                 <strong>{me.solvedCount ?? 0}</strong>
-                <span>Solved</span>
+                <span>{t("assessment_page.solved")}</span>
               </div>
               <div className="asmt-stat">
                 <strong>{me.violationCount ?? 0}</strong>
-                <span>Violations</span>
+                <span>{t("assessment_page.violations")}</span>
               </div>
               <div className="asmt-stat">
                 <strong>{me.status}</strong>
-                <span>Status</span>
+                <span>{t("problems.status")}</span>
               </div>
             </div>
           )}
 
           {me?.finishReason && (
             <p>
-              Finish reason: <strong>{me.finishReason}</strong>
+              {t("assessments:finish_reason_label")} <strong>{me.finishReason}</strong>
             </p>
           )}
 
           {board.length > 0 && (
             <>
-              <h3 style={{ fontSize: "1rem" }}>Leaderboard</h3>
+              <h3 style={{ fontSize: "1rem" }}>{t("assessments.leaderboard")}</h3>
               <div className="asmt-table-wrap">
                 <table className="asmt-table">
                   <thead>
                     <tr>
-                      <th>Rank</th>
-                      <th>Name</th>
-                      <th>Score</th>
-                      <th>Solved</th>
-                      <th>Accept %</th>
+                      <th>{t("assessment_page.rank")}</th>
+                      <th>{t("leaderboard.col_name")}</th>
+                      <th>{t("assessment_page.score")}</th>
+                      <th>{t("assessment_page.solved")}</th>
+                      <th>{t("assessment_page.accept_pct")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -123,8 +125,7 @@ export default function AssessmentResults() {
 
           {!board.length && (
             <p className="text-muted">
-              Leaderboard may be hidden until the host enables visibility or ends
-              the assessment.
+              {t("assessments:results_leaderboard_hidden")}
             </p>
           )}
 
@@ -137,10 +138,10 @@ export default function AssessmentResults() {
                 navigate("/");
               }}
             >
-              Exit
+              {t("assessments:exit")}
             </button>
             <Link to="/" className="btn btn-primary">
-              CodeArena home
+              {t("assessments:codearena_home")}
             </Link>
           </div>
         </div>

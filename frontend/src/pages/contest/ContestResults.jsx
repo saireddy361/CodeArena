@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
 import Navbar from "../../components/Navbar";
 import Sidebar from "../../components/Sidebar";
@@ -10,6 +11,7 @@ const MEDALS = ["🥇", "🥈", "🥉"];
 
 export default function ContestResults() {
   const { id } = useParams();
+  const { t } = useTranslation();
   const [winners, setWinners] = useState([]);
   const [board, setBoard] = useState([]);
   const [room, setRoom] = useState(null);
@@ -26,7 +28,7 @@ export default function ContestResults() {
         setBoard(lb.data?.data || []);
         setRoom(rm.data?.data?.room || null);
       } catch (e) {
-        notify.error(e.response?.data?.message || "Failed to load results");
+        notify.error(e.response?.data?.message || t("contests.results.load_failed"));
       }
     })();
   }, [id]);
@@ -37,27 +39,27 @@ export default function ContestResults() {
       <div className="page-shell">
         <Sidebar />
         <div className="page-content user-dashboard">
-          <h1 className="page-title">Contest Results</h1>
+          <h1 className="page-title">{t("contest.results")}</h1>
           <p className="page-subtitle">
             {room ? `${room.name} · ${room.roomCode}` : "…"}
           </p>
 
           <div className="contest-actions-row">
             <Link to={`/contests/${id}`} className="btn btn-outline-secondary btn-sm">
-              Lobby
+              {t("contests.leaderboard.lobby")}
             </Link>
             <Link to="/contests" className="btn btn-outline-secondary btn-sm">
-              All rooms
+              {t("contests.results.all_rooms")}
             </Link>
           </div>
 
           <div className="section-card" style={{ marginBottom: 18 }}>
             <div className="section-head">
-              <h3>Winners</h3>
+              <h3>{t("contest.winners")}</h3>
             </div>
             <div className="section-body">
               {winners.length === 0 ? (
-                <p className="text-muted">No winners yet.</p>
+                <p className="text-muted">{t("contest.no_winners")}</p>
               ) : (
                 <div className="winner-podium">
                   {winners.map((w, i) => (
@@ -65,7 +67,11 @@ export default function ContestResults() {
                       <div className="medal">{MEDALS[i] || "🏅"}</div>
                       <h3>{w.fullName}</h3>
                       <p className="text-muted mb-0">
-                        Rank #{w.rank} · {w.score} pts · {w.solvedCount} solved
+                        {t("contests.results.winner_meta", {
+                          rank: w.rank,
+                          score: w.score,
+                          solved: w.solvedCount,
+                        })}
                       </p>
                     </div>
                   ))}
@@ -76,17 +82,17 @@ export default function ContestResults() {
 
           <div className="section-card">
             <div className="section-head">
-              <h3>Full ranking</h3>
+              <h3>{t("contest.full_ranking")}</h3>
             </div>
             <div className="section-body">
               <table className="table align-middle mb-0">
                 <thead>
                   <tr>
-                    <th>Rank</th>
-                    <th>User</th>
-                    <th>Score</th>
-                    <th>Solved</th>
-                    <th>Finish</th>
+                    <th>{t("contest.rank")}</th>
+                    <th>{t("contest.user")}</th>
+                    <th>{t("contest.score")}</th>
+                    <th>{t("contest.solved")}</th>
+                    <th>{t("contest.finish")}</th>
                   </tr>
                 </thead>
                 <tbody>

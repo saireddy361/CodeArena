@@ -1,11 +1,12 @@
 import { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 
 const SECTIONS = [
-  { key: "basic", label: "Basic" },
-  { key: "starters", label: "Starters" },
-  { key: "hints", label: "Hints" },
-  { key: "editorial", label: "Editorial" },
-  { key: "tests", label: "Tests" },
+  { key: "basic", label: "comp.pm_tab_basic" },
+  { key: "starters", label: "comp.pm_tab_starters" },
+  { key: "hints", label: "comp.pm_tab_hints" },
+  { key: "editorial", label: "comp.pm_tab_editorial" },
+  { key: "tests", label: "comp.pm_tab_tests" },
 ];
 
 const emptyForm = () => ({
@@ -51,31 +52,32 @@ function Field({ label, hint, children, className = "" }) {
 }
 
 function TestCard({ title, test, onChange, onRemove, canRemove }) {
+  const { t } = useTranslation();
   return (
     <div className="pm-test-card">
       <div className="pm-test-card-head">
         <strong>{title}</strong>
         {canRemove && (
           <button type="button" className="pm-test-remove" onClick={onRemove}>
-            Remove
+            {t("comp.pm_remove")}
           </button>
         )}
       </div>
       <div className="pm-test-grid">
-        <Field label="Input">
+        <Field label={t("comp.pm_input")}>
           <textarea
             rows={3}
             className="form-control pm-mono"
-            placeholder="stdin input"
+            placeholder={t("comp.pm_stdin_placeholder")}
             value={test.input}
             onChange={(e) => onChange("input", e.target.value)}
           />
         </Field>
-        <Field label="Expected output">
+        <Field label={t("comp.pm_expected_output")}>
           <textarea
             rows={3}
             className="form-control pm-mono"
-            placeholder="expected stdout"
+            placeholder={t("comp.pm_stdout_placeholder")}
             value={test.output}
             onChange={(e) => onChange("output", e.target.value)}
           />
@@ -86,6 +88,7 @@ function TestCard({ title, test, onChange, onRemove, canRemove }) {
 }
 
 export default function ProblemModal({ show, onClose, onSave, initialData }) {
+  const { t } = useTranslation();
   const [problem, setProblem] = useState(emptyForm());
   const [section, setSection] = useState("basic");
 
@@ -162,22 +165,22 @@ export default function ProblemModal({ show, onClose, onSave, initialData }) {
         {/* Header */}
         <header className="pm-header">
           <div>
-            <p className="pm-kicker">{initialData ? "Edit" : "Create"}</p>
+            <p className="pm-kicker">{initialData ? t("comp.pm_edit") : t("comp.pm_create")}</p>
             <h2 id="pm-title">
               {initialData
-                ? "Edit problem"
-                : "Add problem"}
+                ? t("comp.pm_edit_problem")
+                : t("comp.pm_add_problem")}
             </h2>
             {!initialData && (
               <p className="pm-section-note" style={{ margin: "6px 0 0" }}>
-                Same builder as admin: statement, starters, hints, editorial, sample &amp; hidden tests.
+                {t("comp.pm_same_builder_note")}
               </p>
             )}
           </div>
           <button
             type="button"
             className="pm-close"
-            aria-label="Close"
+            aria-label={t("comp.pm_close")}
             onClick={onClose}
           >
             ×
@@ -185,7 +188,7 @@ export default function ProblemModal({ show, onClose, onSave, initialData }) {
         </header>
 
         {/* Tabs */}
-        <nav className="pm-tabs" aria-label="Problem sections">
+        <nav className="pm-tabs" aria-label={t("comp.pm_sections")}>
           {SECTIONS.map(({ key, label }) => (
             <button
               key={key}
@@ -193,7 +196,7 @@ export default function ProblemModal({ show, onClose, onSave, initialData }) {
               className={`pm-tab ${section === key ? "is-active" : ""}`}
               onClick={() => setSection(key)}
             >
-              {label}
+              {t(label)}
             </button>
           ))}
         </nav>
@@ -202,30 +205,30 @@ export default function ProblemModal({ show, onClose, onSave, initialData }) {
         <div className="pm-body">
           {section === "basic" && (
             <div className="pm-section">
-              <Field label="Title">
+              <Field label={t("comp.pm_title")}>
                 <input
                   className="form-control"
                   name="title"
-                  placeholder="e.g. Two Sum"
+                  placeholder={t("comp.pm_two_sum_placeholder")}
                   value={problem.title}
                   onChange={handleChange}
                 />
               </Field>
 
               <div className="pm-row-2">
-                <Field label="Difficulty">
+                <Field label={t("comp.pm_difficulty")}>
                   <select
                     className="form-select"
                     name="difficulty"
                     value={problem.difficulty}
                     onChange={handleChange}
                   >
-                    <option value="EASY">Easy</option>
-                    <option value="MEDIUM">Medium</option>
-                    <option value="HARD">Hard</option>
+                    <option value="EASY">{t("comp.pm_diff_easy")}</option>
+                    <option value="MEDIUM">{t("comp.pm_diff_medium")}</option>
+                    <option value="HARD">{t("comp.pm_diff_hard")}</option>
                   </select>
                 </Field>
-                <Field label="Points / XP" hint={`default ${defaultPointsHint}`}>
+                <Field label={t("comp.pm_points_xp")} hint={t("comp.pm_default_points", { points: defaultPointsHint })}>
                   <input
                     type="number"
                     min="1"
@@ -238,29 +241,29 @@ export default function ProblemModal({ show, onClose, onSave, initialData }) {
                 </Field>
               </div>
 
-              <Field label="Topics" hint="comma-separated">
+              <Field label={t("comp.pm_topics")} hint={t("comp.pm_comma_separated")}>
                 <input
                   className="form-control"
                   name="topics"
-                  placeholder="Arrays, DP, Strings"
+                  placeholder={t("comp.pm_topics_placeholder")}
                   value={problem.topics || ""}
                   onChange={handleChange}
                 />
               </Field>
 
-              <Field label="Description" hint="Markdown supported">
+              <Field label={t("comp.pm_description")} hint={t("comp.pm_markdown_supported")}>
                 <textarea
                   rows={5}
                   className="form-control"
                   name="description"
-                  placeholder="Problem statement…"
+                  placeholder={t("comp.pm_statement_placeholder")}
                   value={problem.description}
                   onChange={handleChange}
                 />
               </Field>
 
               <div className="pm-row-2">
-                <Field label="Input format">
+                <Field label={t("comp.pm_input_format")}>
                   <textarea
                     rows={3}
                     className="form-control"
@@ -269,7 +272,7 @@ export default function ProblemModal({ show, onClose, onSave, initialData }) {
                     onChange={handleChange}
                   />
                 </Field>
-                <Field label="Output format">
+                <Field label={t("comp.pm_output_format")}>
                   <textarea
                     rows={3}
                     className="form-control"
@@ -280,7 +283,7 @@ export default function ProblemModal({ show, onClose, onSave, initialData }) {
                 </Field>
               </div>
 
-              <Field label="Constraints" hint="one per line preferred">
+              <Field label={t("comp.pm_constraints")} hint={t("comp.pm_constraints_hint")}>
                 <textarea
                   rows={3}
                   className="form-control pm-mono"
@@ -296,7 +299,7 @@ export default function ProblemModal({ show, onClose, onSave, initialData }) {
           {section === "starters" && (
             <div className="pm-section">
               <p className="pm-section-note">
-                Optional templates loaded when the user opens this problem.
+                {t("comp.pm_starters_note")}
               </p>
               {[
                 ["starterCodeJava", "Java"],
@@ -305,7 +308,7 @@ export default function ProblemModal({ show, onClose, onSave, initialData }) {
                 ["starterCodeC", "C"],
                 ["starterCodeJavascript", "JavaScript"],
               ].map(([name, label]) => (
-                <Field key={name} label={`${label} starter`}>
+                <Field key={name} label={t("comp.pm_starter_tmpl", { lang: label })}>
                   <textarea
                     rows={5}
                     className="form-control pm-mono"
@@ -321,15 +324,15 @@ export default function ProblemModal({ show, onClose, onSave, initialData }) {
           {section === "hints" && (
             <div className="pm-section">
               <p className="pm-section-note">
-                Hints unlock one at a time when the user requests them.
+                {t("comp.pm_hints_note")}
               </p>
               {["hint1", "hint2", "hint3"].map((name, i) => (
-                <Field key={name} label={`Hint ${i + 1}`}>
+                <Field key={name} label={t("comp.pm_hint_num", { num: i + 1 })}>
                   <textarea
                     rows={2}
                     className="form-control"
                     name={name}
-                    placeholder={`Hint ${i + 1}…`}
+                    placeholder={t("comp.pm_hint_placeholder", { num: i + 1 })}
                     value={problem[name] || ""}
                     onChange={handleChange}
                   />
@@ -341,8 +344,8 @@ export default function ProblemModal({ show, onClose, onSave, initialData }) {
           {section === "editorial" && (
             <div className="pm-section">
               <Field
-                label="Fail threshold"
-                hint="failed attempts before editorial unlocks"
+                label={t("comp.pm_fail_threshold")}
+                hint={t("comp.pm_fail_threshold_hint")}
               >
                 <input
                   type="number"
@@ -354,7 +357,7 @@ export default function ProblemModal({ show, onClose, onSave, initialData }) {
                   style={{ maxWidth: 160 }}
                 />
               </Field>
-              <Field label="Explanation">
+              <Field label={t("comp.pm_explanation")}>
                 <textarea
                   rows={3}
                   className="form-control"
@@ -363,7 +366,7 @@ export default function ProblemModal({ show, onClose, onSave, initialData }) {
                   onChange={handleChange}
                 />
               </Field>
-              <Field label="Algorithm">
+              <Field label={t("comp.pm_algorithm")}>
                 <textarea
                   rows={3}
                   className="form-control"
@@ -372,7 +375,7 @@ export default function ProblemModal({ show, onClose, onSave, initialData }) {
                   onChange={handleChange}
                 />
               </Field>
-              <Field label="Complexity">
+              <Field label={t("comp.pm_complexity")}>
                 <textarea
                   rows={2}
                   className="form-control"
@@ -381,7 +384,7 @@ export default function ProblemModal({ show, onClose, onSave, initialData }) {
                   onChange={handleChange}
                 />
               </Field>
-              <Field label="Reference solution">
+              <Field label={t("comp.pm_reference_solution")}>
                 <textarea
                   rows={7}
                   className="form-control pm-mono"
@@ -397,8 +400,8 @@ export default function ProblemModal({ show, onClose, onSave, initialData }) {
             <div className="pm-section">
               <div className="pm-tests-head">
                 <div>
-                  <h3 className="pm-subhead">Sample tests</h3>
-                  <p className="pm-section-note">Visible to users when they run code.</p>
+                  <h3 className="pm-subhead">{t("comp.pm_sample_tests")}</h3>
+                  <p className="pm-section-note">{t("comp.pm_sample_tests_note")}</p>
                 </div>
                 <button
                   type="button"
@@ -413,13 +416,13 @@ export default function ProblemModal({ show, onClose, onSave, initialData }) {
                     })
                   }
                 >
-                  + Add sample
+                  {t("comp.pm_add_sample")}
                 </button>
               </div>
               {problem.sampleTests.map((test, index) => (
                 <TestCard
                   key={`s-${index}`}
-                  title={`Sample ${index + 1}`}
+                  title={t("comp.pm_sample_title", { num: index + 1 })}
                   test={test}
                   canRemove={problem.sampleTests.length > 1}
                   onRemove={() =>
@@ -440,9 +443,9 @@ export default function ProblemModal({ show, onClose, onSave, initialData }) {
 
               <div className="pm-tests-head pm-tests-head-spaced">
                 <div>
-                  <h3 className="pm-subhead">Hidden tests</h3>
+                  <h3 className="pm-subhead">{t("comp.pm_hidden_tests")}</h3>
                   <p className="pm-section-note">
-                    Used only on full submit (not shown while running samples).
+                    {t("comp.pm_hidden_tests_note")}
                   </p>
                 </div>
                 <button
@@ -458,13 +461,13 @@ export default function ProblemModal({ show, onClose, onSave, initialData }) {
                     })
                   }
                 >
-                  + Add hidden
+                  {t("comp.pm_add_hidden")}
                 </button>
               </div>
               {problem.hiddenTests.map((test, index) => (
                 <TestCard
                   key={`h-${index}`}
-                  title={`Hidden ${index + 1}`}
+                  title={t("comp.pm_hidden_title", { num: index + 1 })}
                   test={test}
                   canRemove={problem.hiddenTests.length > 1}
                   onRemove={() =>
@@ -489,10 +492,10 @@ export default function ProblemModal({ show, onClose, onSave, initialData }) {
         {/* Footer */}
         <footer className="pm-footer">
           <button type="button" className="btn btn-outline-secondary" onClick={onClose}>
-            Cancel
+            {t("comp.pm_cancel")}
           </button>
           <button type="button" className="btn btn-primary" onClick={save}>
-            {initialData ? "Save changes" : "Create problem"}
+            {initialData ? t("comp.pm_save_changes") : t("comp.pm_create_problem")}
           </button>
         </footer>
       </div>

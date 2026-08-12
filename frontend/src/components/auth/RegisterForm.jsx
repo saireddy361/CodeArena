@@ -13,7 +13,7 @@ export default function RegisterForm() {
   const navigate = useNavigate();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
-  const [otp, setOtp] = useState("");
+  const [, setOtp] = useState("");
   const [otpDigits, setOtpDigits] = useState(Array(OTP_LENGTH).fill(""));
   const otpRefs = useRef([]);
   const [password, setPassword] = useState("");
@@ -220,12 +220,16 @@ export default function RegisterForm() {
   return (
     <>
       <div className="auth-brand">
+        <div className="auth-brand-pill">
+          <span className="auth-brand-dot" />
+          {t("auth.auth_eyebrow")}
+        </div>
         <h1 className="auth-title">
           {otpVerified
             ? t("auth.set_password")
             : otpSent
               ? t("auth.verify_email")
-              : t("auth.create_account")}
+              : t("auth.auth_register_title")}
         </h1>
         <p className="auth-sub">
           {otpVerified

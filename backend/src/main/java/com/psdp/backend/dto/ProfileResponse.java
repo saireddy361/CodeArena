@@ -16,6 +16,7 @@ public class ProfileResponse {
     private String fullName;
     private String email;
     private String role;
+    private String avatarUrl;
     private LocalDateTime createdAt;
 
     private Integer totalXp;
