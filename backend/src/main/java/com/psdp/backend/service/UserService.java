@@ -152,8 +152,12 @@ public class UserService {
             throw new RuntimeException("Image must be 5 MB or smaller");
         }
         String contentType = file.getContentType();
-        if (contentType == null || !contentType.startsWith("image/")) {
-            throw new RuntimeException("Only image files are allowed");
+        // image/svg+xml and other XML-based "images" can carry active scripts;
+        // uploads are served same-origin, so reject them outright.
+        if (contentType == null || !contentType.startsWith("image/")
+                || contentType.toLowerCase().contains("svg")
+                || contentType.toLowerCase().contains("+xml")) {
+            throw new RuntimeException("Only image files are allowed (PNG, JPEG, WEBP)");
         }
         // Resolve the user first so we never orphan a file on disk.
         User user = userRepository.findByEmail(email)

@@ -550,8 +550,12 @@ public class SupportService {
                 throw new RuntimeException("Each attachment must be 5 MB or smaller");
             }
             String contentType = file.getContentType();
-            boolean isImage = contentType != null && contentType.startsWith("image/");
-            if (!isAdmin && !isImage) {
+            // image/svg+xml and other XML-based "images" can carry active scripts;
+            // uploads are served same-origin, so reject them even for admins.
+            boolean isImage = contentType != null && contentType.startsWith("image/")
+                    && !contentType.toLowerCase().contains("svg")
+                    && !contentType.toLowerCase().contains("+xml");
+            if (!isImage) {
                 throw new RuntimeException("Only image attachments are supported (PNG, JPEG, WEBP)");
             }
             try {

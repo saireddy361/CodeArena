@@ -49,7 +49,7 @@ Full-stack coding practice platform: **Spring Boot 3** backend + **React.js** fr
 ### Profile & i18n
 - **Avatar upload** (image only, 5 MB cap) + external avatar URL
 - **GitHub-style activity calendar** — per-day solves, XP, submissions, certificates, badges, assessments for any year
-- **Multilingual UI — 18 languages** (en, hi, bn, gu, kn, ml, mr, pa, ta, te, de, es, fr, it, ja, ko, pt, ru, zh) via per-namespace i18next bundles + language settings page
+- **Multilingual UI — 19 languages** (en, hi, bn, gu, kn, ml, mr, pa, ta, te, de, es, fr, it, ja, ko, pt, ru, zh) via per-namespace i18next bundles + language settings page
 - Soft Modern SaaS UI with light/dark mode, framer-motion animations, responsive sidebar/drawer
 
 ### Admin
@@ -154,7 +154,7 @@ Details: [`docs/MILESTONE_3.md`](docs/MILESTONE_3.md)
 - **Support Center** (`com.psdp.backend.support`) — tickets, replies, admin console, notification bell; `frontend/src/pages/SupportCenter.jsx`, `AdminSupport.jsx`
 - **Assessment creator verification** — admin review queue, approve/reject with reason, verified-creator badge, email notifications (`AdminAssessmentController`)
 - **Profile overhaul** — avatar upload (`/api/profile/avatar`), GitHub-style activity calendar, dashboard activity timeline
-- **i18n** — 18 languages with per-namespace JSON bundles; `LanguageSettings.jsx`; scripts in `frontend/scripts/` (audit/translate/generate)
+- **i18n** — 19 languages with per-namespace JSON bundles; `LanguageSettings.jsx`; scripts in `frontend/scripts/` (audit/translate/generate)
 - **Judge0 hardening** — JDK DNS resolver (fixes VPN/corporate networks), free keyless `ce.judge0.com` default, self-hosted option (`docker-compose.judge0.yml`), friendly error messages
 - **Infra** — file uploads (avatars/certificate assets/support screenshots), CORS `PATCH`, single-jar deployment serving the built frontend
 

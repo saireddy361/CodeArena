@@ -312,7 +312,7 @@ public class AssessmentService {
                 && a.getStatus() != AssessmentStatus.REJECTED) {
             throw new RuntimeException("Only draft or rejected assessments can be submitted for review");
         }
-        a.setStatus(AssessmentStatus.DRAFT);
+        a.setStatus(AssessmentStatus.SUBMITTED_FOR_REVIEW);
         a.setReviewReason(null);
         assessmentRepo.save(a);
         audit("ASSESSMENT_SUBMITTED", "HOST", me.getId(), null, a.getId(), me.getEmail(),
@@ -322,7 +322,7 @@ public class AssessmentService {
 
     /** Admin review queue. Route is admin-gated via /api/admin/** security. */
     public List<AssessmentSummary> reviewQueue() {
-        return assessmentRepo.findByStatusOrderByCreatedAtDesc(AssessmentStatus.DRAFT)
+        return assessmentRepo.findByStatusOrderByCreatedAtDesc(AssessmentStatus.SUBMITTED_FOR_REVIEW)
                 .stream()
                 .map(x -> toSummary(x, null))
                 .collect(Collectors.toList());
@@ -330,7 +330,7 @@ public class AssessmentService {
 
     public AssessmentSummary adminReview(Long id, String action, String reason) {
         Assessment a = requireAssessment(id);
-        if (a.getStatus() != AssessmentStatus.DRAFT) {
+        if (a.getStatus() != AssessmentStatus.SUBMITTED_FOR_REVIEW) {
             throw new RuntimeException("Assessment is not awaiting review");
         }
         if ("APPROVE".equalsIgnoreCase(action)) {
