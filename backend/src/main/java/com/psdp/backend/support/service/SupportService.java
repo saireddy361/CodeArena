@@ -551,11 +551,15 @@ public class SupportService {
             }
             String contentType = file.getContentType();
             // image/svg+xml and other XML-based "images" can carry active scripts;
-            // uploads are served same-origin, so reject them even for admins.
-            boolean isImage = contentType != null && contentType.startsWith("image/")
-                    && !contentType.toLowerCase().contains("svg")
-                    && !contentType.toLowerCase().contains("+xml");
-            if (!isImage) {
+            // uploads are served same-origin, so reject them for everyone.
+            boolean svgLike = contentType != null
+                    && (contentType.toLowerCase().contains("svg")
+                            || contentType.toLowerCase().contains("+xml"));
+            boolean isImage = contentType != null
+                    && contentType.startsWith("image/") && !svgLike;
+            // Users may attach images only; admins may also attach other files (PDF, docs)
+            // — but no one may attach XML-based files (stored-XSS risk).
+            if (svgLike || (!isAdmin && !isImage)) {
                 throw new RuntimeException("Only image attachments are supported (PNG, JPEG, WEBP)");
             }
             try {
